@@ -39,8 +39,15 @@ export type RoadmapPhase = {
   steps: RoadmapStep[];
 };
 
+export type GapAnalysis = {
+  existingSkills: string[];
+  missingSkills: string[];
+  summary: string;
+};
+
 export type Roadmap = {
   roadmap: RoadmapPhase[];
+  gapAnalysis: GapAnalysis;
 };
 
 export type Mentor = {

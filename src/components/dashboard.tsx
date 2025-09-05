@@ -44,6 +44,8 @@ import {
   Sparkles,
   Briefcase,
   TrendingUp,
+  ListChecks,
+  Info,
 } from 'lucide-react';
 import type {
   CareerRecs,
@@ -53,6 +55,7 @@ import type {
   RoadmapStep,
   Mentor,
   CareerExplanation,
+  GapAnalysis,
 } from '@/lib/types';
 import {
   getLearningRoadmap,
@@ -275,6 +278,8 @@ export default function Dashboard({
     return config;
   }, [skillsData]);
 
+  const gapAnalysis = useMemo(() => roadmapData?.gapAnalysis, [roadmapData]);
+
   return (
     <>
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
@@ -427,37 +432,41 @@ export default function Dashboard({
       <div className="lg:col-span-2 space-y-8">
         <Card className="shadow-xl shadow-primary/10 sticky top-8">
           <CardHeader>
-            <CardTitle className="font-headline text-2xl flex items-center gap-2">
-              <Map className="text-primary" /> Your Learning Roadmap
-            </CardTitle>
-            <CardDescription>
-              Your personalized, AI-generated plan to achieve your career goals.
-              {selectedCareer && (
-                <span className="font-semibold text-primary">{` For: ${selectedCareer}`}</span>
-              )}
-            </CardDescription>
+            <div className="flex justify-between items-start">
+                <div>
+                    <CardTitle className="font-headline text-2xl flex items-center gap-2">
+                      <Map className="text-primary" /> Your Learning Roadmap
+                    </CardTitle>
+                    <CardDescription>
+                      Your personalized, AI-generated plan to achieve your career goals.
+                      {selectedCareer && (
+                        <span className="font-semibold text-primary">{` For: ${selectedCareer}`}</span>
+                      )}
+                    </CardDescription>
+                </div>
+                 <div className="flex items-center gap-2">
+                    <Clock className="w-5 h-5 text-muted-foreground" />
+                    <div className="flex gap-1">
+                        {timelineOptions.map(option => (
+                        <Button
+                            key={option}
+                            size="sm"
+                            variant={selectedTimeline === option ? 'default' : 'outline'}
+                            onClick={() => {
+                                if (selectedCareer) {
+                                    handleGenerateRoadmap(selectedCareer, option)
+                                }
+                            }}
+                            className="text-xs"
+                        >
+                            {option}
+                        </Button>
+                        ))}
+                    </div>
+                </div>
+            </div>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center gap-2 mb-6 p-3 bg-muted/50 rounded-lg">
-              <Clock className="w-5 h-5 text-primary" />
-              <p className="font-semibold text-sm">Choose Your Timeline:</p>
-              <div className="flex gap-2">
-                {timelineOptions.map(option => (
-                  <Button
-                    key={option}
-                    size="sm"
-                    variant={selectedTimeline === option ? 'default' : 'outline'}
-                    onClick={() => {
-                        if (selectedCareer) {
-                            handleGenerateRoadmap(selectedCareer, option)
-                        }
-                    }}
-                  >
-                    {option}
-                  </Button>
-                ))}
-              </div>
-            </div>
             {isLoadingRoadmap ? (
               <div className="flex flex-col items-center justify-center h-96 gap-4 text-muted-foreground">
                 <Loader2 className="w-12 h-12 animate-spin text-primary" />
@@ -468,6 +477,44 @@ export default function Dashboard({
               </div>
             ) : clientRoadmap.length > 0 ? (
               <div className="space-y-6">
+                {gapAnalysis && (
+                  <Card className="bg-muted/30">
+                    <CardHeader>
+                      <CardTitle className="text-lg flex items-center gap-2">
+                        <ListChecks className="text-primary" />
+                        Skill Gap Analysis
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <p className="text-sm text-muted-foreground italic p-3 bg-background rounded-md flex items-start gap-2">
+                        <Info className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                        <span>{gapAnalysis.summary}</span>
+                      </p>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                        <div>
+                          <h4 className="font-semibold mb-2">Your Existing Skills</h4>
+                          <ul className="space-y-1 list-disc list-inside">
+                            {gapAnalysis.existingSkills.map(skill => (
+                              <li key={skill} className="text-green-600">
+                                <span className="text-muted-foreground">{skill}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                        <div>
+                          <h4 className="font-semibold mb-2">Skills to Acquire</h4>
+                          <ul className="space-y-1 list-disc list-inside">
+                            {gapAnalysis.missingSkills.map(skill => (
+                              <li key={skill} className="text-amber-600">
+                                <span className="text-muted-foreground">{skill}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
                 <div>
                   <div className="flex justify-between items-center mb-2">
                     <p className="text-sm font-medium">Overall Progress</p>

@@ -48,6 +48,11 @@ const RoadmapPhaseSchema = z.object({
 })
 
 const GeneratePersonalizedLearningRoadmapOutputSchema = z.object({
+  gapAnalysis: z.object({
+    existingSkills: z.array(z.string()).describe("A list of the user's existing skills that are relevant to the career path."),
+    missingSkills: z.array(z.string()).describe("A list of skills the user needs to acquire for the career path."),
+    summary: z.string().describe("A brief summary of the user's skill gap."),
+  }).describe("An analysis of the user's skill gap for the chosen career."),
   roadmap: z.array(RoadmapPhaseSchema).describe('A personalized learning roadmap with actionable steps, broken down into phases.'),
 });
 
@@ -65,9 +70,11 @@ const generatePersonalizedLearningRoadmapPrompt = ai.definePrompt({
   name: 'generatePersonalizedLearningRoadmapPrompt',
   input: {schema: GeneratePersonalizedLearningRoadmapInputSchema},
   output: {schema: GeneratePersonalizedLearningRoadmapOutputSchema},
-  prompt: `You are an expert career counselor specializing in creating personalized learning roadmaps.
+  prompt: `You are an expert career counselor specializing in creating personalized learning roadmaps and skill gap analysis.
 
-  Based on the user's chosen career path, current skills, prior experience, learning style, and desired timeline, generate a learning roadmap with actionable steps (milestones).
+  First, perform a skill gap analysis. Identify the core skills needed for the specified career path. Compare these with the user's current skills. List the relevant skills the user already has and the key skills they are missing. Provide a short summary of this analysis.
+
+  Then, based on the user's chosen career path, current skills, prior experience, learning style, and desired timeline, generate a learning roadmap with actionable steps (milestones). The roadmap should focus on closing the identified skill gap.
   The roadmap should be realistically achievable within the given timeline. For a 3-month timeline, the roadmap should have 3 phases. For a 6-month timeline, it should have 6 phases, and for a 1-year timeline, it can have more.
   Each step should include at least one free and one paid resource recommendation (e.g., NPTEL, YouTube, Kaggle for free; Coursera, Udemy, LinkedIn Learning for paid).
   The resource recommendations should be tailored to the user's learning style.
@@ -78,7 +85,7 @@ const generatePersonalizedLearningRoadmapPrompt = ai.definePrompt({
   Learning Style: {{{learningStyle}}}
   Timeline: {{{timeline}}}
 
-  Generate a structured roadmap. Ensure all provided resource URLs are valid and working. For YouTube, prefer linking to established channels, popular tutorials, or full courses rather than single, obscure videos. Double-check that the links are not broken or private.`,
+  Generate a structured gap analysis and roadmap. Ensure all provided resource URLs are valid and working. For YouTube, prefer linking to established channels, popular tutorials, or full courses rather than single, obscure videos. Double-check that the links are not broken or private.`,
 });
 
 const generatePersonalizedLearningRoadmapFlow = ai.defineFlow(
