@@ -17,6 +17,8 @@ const RecommendCareersBasedOnPersonalityInputSchema = z.object({
       'A description of the users personality traits, derived from a psychometric assessment.'
     ),
   userSkills: z.string().describe('A list of the user skills.'),
+  lifeSkills: z.string().describe('A description of the user\'s life skills (e.g., communication, teamwork).'),
+  interests: z.string().describe('A list of the user\'s interests and values.'),
 });
 export type RecommendCareersBasedOnPersonalityInput = z.infer<
   typeof RecommendCareersBasedOnPersonalityInputSchema
@@ -24,8 +26,17 @@ export type RecommendCareersBasedOnPersonalityInput = z.infer<
 
 const RecommendCareersBasedOnPersonalityOutputSchema = z.object({
   careerRecommendations: z
-    .string()
+    .array(z.object({
+      career: z.string().describe('The name of the career.'),
+      description: z.string().describe('A brief description of why this career is a good fit.'),
+    }))
     .describe('A list of recommended careers based on personality traits.'),
+    skillGraph: z.array(z.object({
+      name: z.string(),
+      level: z.number().min(0).max(100),
+    })).describe('A graph of the user\'s skills and their estimated proficiency.'),
+    personalityMap: z.string().describe('A summary of the user\'s personality profile.'),
+    interestCloud: z.array(z.string()).describe('A list of keywords representing the user\'s interests.'),
 });
 export type RecommendCareersBasedOnPersonalityOutput = z.infer<
   typeof RecommendCareersBasedOnPersonalityOutputSchema
@@ -41,14 +52,17 @@ const prompt = ai.definePrompt({
   name: 'recommendCareersBasedOnPersonalityPrompt',
   input: {schema: RecommendCareersBasedOnPersonalityInputSchema},
   output: {schema: RecommendCareersBasedOnPersonalityOutputSchema},
-  prompt: `You are a career counselor who specializes in recommending careers based on personality traits and skills.
+  prompt: `You are a career counselor who specializes in creating a 360° profile for students and recommending careers.
 
-You will use this information to recommend careers that align with the user's personality.
+You will use this information to recommend careers that align with the user's personality, skills, and interests.
+Generate a full 360° profile including a Skill Graph, a Personality Map, and an Interest Cloud.
 
-Personality Traits: {{{personalityTraits}}}
-User Skills: {{{userSkills}}}
+- Personality Traits: {{{personalityTraits}}}
+- User's Technical Skills: {{{userSkills}}}
+- User's Life Skills: {{{lifeSkills}}}
+- User's Interests and Values: {{{interests}}}
 
-Recommend at least 3 careers.`,
+Recommend at least 3 careers. For the skill graph, estimate the user's proficiency level (0-100) based on the skills provided. The personality map should be a descriptive summary. The interest cloud should be a list of keywords.`,
 });
 
 const recommendCareersBasedOnPersonalityFlow = ai.defineFlow(

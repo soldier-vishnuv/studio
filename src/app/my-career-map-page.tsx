@@ -32,6 +32,8 @@ export default function MyCareerMapPage() {
       const recommendations = await getCareerRecommendations({
         personalityTraits: data.personalityTraits,
         userSkills: data.userSkills.join(', '),
+        lifeSkills: data.lifeSkills.join(', '),
+        interests: data.interests.join(', '),
       });
       setResults(recommendations);
     } catch (error) {

@@ -3,6 +3,7 @@
 import {
   recommendCareersBasedOnPersonality,
   RecommendCareersBasedOnPersonalityInput,
+  RecommendCareersBasedOnPersonalityOutput,
 } from '@/ai/flows/recommend-careers-based-on-personality';
 import {
   generatePersonalizedLearningRoadmap,
@@ -11,7 +12,7 @@ import {
 
 export async function getCareerRecommendations(
   input: RecommendCareersBasedOnPersonalityInput
-) {
+): Promise<RecommendCareersBasedOnPersonalityOutput> {
   return await recommendCareersBasedOnPersonality(input);
 }
 

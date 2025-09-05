@@ -18,8 +18,10 @@ import {
 import {
   BarChart,
   Book,
+  Brain,
   CheckCircle,
   ChevronRight,
+  Cloud,
   Loader2,
   Map,
   Rocket,
@@ -30,6 +32,7 @@ import type { CareerRecs, Roadmap, AssessmentSubmitData } from '@/lib/types';
 import { getLearningRoadmap } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Progress } from './ui/progress';
+import { Badge } from './ui/badge';
 import {
   Bar,
   ResponsiveContainer,
@@ -89,17 +92,13 @@ export default function Dashboard({
   const { toast } = useToast();
 
   const recommendations = useMemo(
-    () =>
-      careerRecs.careerRecommendations
-        .split('\n')
-        .map(line => line.replace(/^- /, '').trim())
-        .filter(line => line),
+    () => careerRecs.careerRecommendations,
     [careerRecs]
   );
 
   useEffect(() => {
     if (recommendations.length > 0 && !selectedCareer) {
-      setSelectedCareer(recommendations[0]);
+      setSelectedCareer(recommendations[0].career);
     }
   }, [recommendations, selectedCareer]);
 
@@ -153,12 +152,8 @@ export default function Dashboard({
     totalSteps > 0 ? (completedSteps / totalSteps) * 100 : 0;
 
   const skillsData = useMemo(
-    () =>
-      assessmentData.userSkills.map(skill => ({
-        name: skill,
-        level: Math.floor(Math.random() * 80) + 20, // Random proficiency for demo
-      })),
-    [assessmentData.userSkills]
+    () => careerRecs.skillGraph,
+    [careerRecs.skillGraph]
   );
 
   const chartConfig = useMemo(() => {
@@ -185,16 +180,39 @@ export default function Dashboard({
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            {recommendations.map(career => (
-              <Button
-                key={career}
-                variant={selectedCareer === career ? 'default' : 'secondary'}
-                className="w-full justify-between"
-                onClick={() => handleGenerateRoadmap(career)}
-              >
-                {career}
-                <ChevronRight className="w-4 h-4" />
-              </Button>
+            {recommendations.map(({ career, description }) => (
+              <Accordion type="single" collapsible key={career}>
+              <AccordionItem value={career} className="border-b-0">
+                  <Card className="mb-2">
+                    <AccordionTrigger
+                      className="p-4 text-lg font-semibold hover:no-underline"
+                      onClick={() => handleGenerateRoadmap(career)}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`p-2 rounded-full ${
+                            selectedCareer === career
+                              ? 'bg-primary/10'
+                              : 'bg-muted'
+                          }`}
+                        >
+                          <Rocket
+                            className={`w-5 h-5 ${
+                              selectedCareer === career
+                                ? 'text-primary'
+                                : 'text-muted-foreground'
+                            }`}
+                          />
+                        </div>
+                        {career}
+                      </div>
+                    </AccordionTrigger>
+                    <AccordionContent className="p-4 pt-0">
+                      <p>{description}</p>
+                    </AccordionContent>
+                  </Card>
+                </AccordionItem>
+              </Accordion>
             ))}
           </CardContent>
         </Card>
@@ -202,10 +220,10 @@ export default function Dashboard({
         <Card className="shadow-lg">
           <CardHeader>
             <CardTitle className="font-headline text-2xl flex items-center gap-2">
-              <BarChart className="text-primary" /> Skills Overview
+              <BarChart className="text-primary" /> Skill Graph
             </CardTitle>
             <CardDescription>
-              A look at your self-reported skills.
+              Your estimated proficiency in key areas.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -232,6 +250,30 @@ export default function Dashboard({
                 <Bar dataKey="level" radius={[0, 4, 4, 0]} fill="hsl(var(--primary))" />
               </RechartsBarChart>
             </ChartContainer>
+          </CardContent>
+        </Card>
+
+        <Card className="shadow-lg">
+          <CardHeader>
+            <CardTitle className="font-headline text-2xl flex items-center gap-2">
+              <Brain className="text-primary" /> Personality Map
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground">{careerRecs.personalityMap}</p>
+          </CardContent>
+        </Card>
+
+        <Card className="shadow-lg">
+          <CardHeader>
+            <CardTitle className="font-headline text-2xl flex items-center gap-2">
+              <Cloud className="text-primary" /> Interest Cloud
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-2">
+            {careerRecs.interestCloud.map(interest => (
+              <Badge key={interest} variant="secondary">{interest}</Badge>
+            ))}
           </CardContent>
         </Card>
       </div>
@@ -347,6 +389,8 @@ Dashboard.Skeleton = function DashboardSkeleton() {
       <div className="lg:col-span-1 space-y-8">
         <div className="h-48 bg-muted rounded-lg"></div>
         <div className="h-64 bg-muted rounded-lg"></div>
+        <div className="h-32 bg-muted rounded-lg"></div>
+        <div className="h-32 bg-muted rounded-lg"></div>
       </div>
       <div className="lg:col-span-2 h-[40rem] bg-muted rounded-lg"></div>
     </div>
