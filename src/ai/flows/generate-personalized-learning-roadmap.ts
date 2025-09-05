@@ -78,7 +78,7 @@ const generatePersonalizedLearningRoadmapPrompt = ai.definePrompt({
   Learning Style: {{{learningStyle}}}
   Timeline: {{{timeline}}}
 
-  Generate a structured roadmap. Ensure all provided resource URLs are valid and working.`,
+  Generate a structured roadmap. Ensure all provided resource URLs are valid and working. For YouTube, prefer linking to established channels, popular tutorials, or full courses rather than single, obscure videos. Double-check that the links are not broken or private.`,
 });
 
 const generatePersonalizedLearningRoadmapFlow = ai.defineFlow(
