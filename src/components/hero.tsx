@@ -20,7 +20,7 @@ export default function Hero({ onStart }: HeroProps) {
         </div>
         <h1 className="font-headline text-4xl md:text-6xl font-bold tracking-tight mb-4">
           Navigate Your Future with
-          <span className="text-primary"> CareerCompass</span>
+          <span className="text-primary"> MyCareerMap</span>
         </h1>
         <p className="max-w-2xl mx-auto text-lg text-muted-foreground mb-8">
           Unlock your potential with AI-driven career recommendations and a

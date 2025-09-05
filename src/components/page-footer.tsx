@@ -15,7 +15,7 @@ export default function PageFooter({ showLogo = true }: PageFooterProps) {
           <div /> // Empty div to keep alignment
         )}
         <p className="text-sm text-muted-foreground">
-          &copy; {currentYear} CareerCompass. All rights reserved.
+          &copy; {currentYear} MyCareerMap. All rights reserved.
         </p>
       </div>
     </footer>

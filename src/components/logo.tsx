@@ -8,7 +8,7 @@ export function Logo({ className }: { className?: string }) {
         <Compass className="w-6 h-6" />
       </div>
       <span className="font-headline text-2xl font-bold tracking-tighter">
-        CareerCompass
+        MyCareerMap
       </span>
     </div>
   );
