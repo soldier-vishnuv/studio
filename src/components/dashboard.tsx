@@ -75,6 +75,7 @@ import { cn } from '@/lib/utils';
 import { CircularProgress } from './circular-progress';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { ScrollArea } from './ui/scroll-area';
+import { WhatIfSimulator } from './what-if-simulator';
 
 type DashboardProps = {
   careerRecs: CareerRecs;
@@ -606,6 +607,8 @@ export default function Dashboard({
             )}
           </CardContent>
         </Card>
+        
+        <WhatIfSimulator />
 
         {completedPhases.length > 0 && (
             <Card className="shadow-lg">
@@ -683,16 +686,17 @@ export default function Dashboard({
         <DialogContent className="max-w-2xl">
           <ScrollArea className="max-h-[80vh]">
             <div className="p-1 pr-6">
-                {isExplanationLoading ? (
-                  <DialogHeader>
-                    <DialogTitle>AI Mentor is thinking...</DialogTitle>
+              <DialogHeader>
+                  <DialogTitle>
+                      {isExplanationLoading ? 'AI Mentor is thinking...' : currentExplanation?.title}
+                  </DialogTitle>
+                  {isExplanationLoading ? (
                     <div className="flex flex-col items-center justify-center h-96 gap-4 text-muted-foreground">
                         <Loader2 className="w-12 h-12 animate-spin text-primary" />
                         <p className="font-semibold">AI Mentor is thinking...</p>
                         <p className="text-sm">Please wait a moment.</p>
                     </div>
-                  </DialogHeader>
-                ) : currentExplanation ? (
+                  ) : currentExplanation ? (
                     <>
                     <DialogHeader>
                         <DialogTitle className="font-headline text-3xl flex items-center gap-3">
@@ -729,6 +733,7 @@ export default function Dashboard({
                     </div>
                     </>
                 ) : null}
+              </DialogHeader>
             </div>
           </ScrollArea>
         </DialogContent>
@@ -750,5 +755,3 @@ Dashboard.Skeleton = function DashboardSkeleton() {
     </div>
   );
 };
-
-    
