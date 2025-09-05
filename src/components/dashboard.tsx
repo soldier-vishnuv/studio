@@ -38,7 +38,7 @@ import {
   Tooltip,
   BarChart as RechartsBarChart,
 } from 'recharts';
-import { ChartTooltipContent } from './ui/chart';
+import { ChartTooltipContent, ChartContainer } from './ui/chart';
 
 type DashboardProps = {
   careerRecs: CareerRecs;
@@ -161,6 +161,17 @@ export default function Dashboard({
     [assessmentData.userSkills]
   );
 
+  const chartConfig = useMemo(() => {
+    const config: any = {};
+    skillsData.forEach(skill => {
+      config[skill.name] = {
+        label: skill.name,
+      };
+    });
+    return config;
+  }, [skillsData]);
+
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
       <div className="lg:col-span-1 space-y-8">
@@ -198,8 +209,9 @@ export default function Dashboard({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <ResponsiveContainer width="100%" height={200}>
+             <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
               <RechartsBarChart
+                accessibilityLayer
                 data={skillsData}
                 layout="vertical"
                 margin={{ top: 5, right: 10, left: 10, bottom: 5 }}
@@ -219,7 +231,7 @@ export default function Dashboard({
                 />
                 <Bar dataKey="level" radius={[0, 4, 4, 0]} fill="hsl(var(--primary))" />
               </RechartsBarChart>
-            </ResponsiveContainer>
+            </ChartContainer>
           </CardContent>
         </Card>
       </div>
