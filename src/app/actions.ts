@@ -8,6 +8,7 @@ import {
 import {
   generatePersonalizedLearningRoadmap,
   GeneratePersonalizedLearningRoadmapInput,
+  GeneratePersonalizedLearningRoadmapOutput,
 } from '@/ai/flows/generate-personalized-learning-roadmap';
 
 export async function getCareerRecommendations(
@@ -18,6 +19,6 @@ export async function getCareerRecommendations(
 
 export async function getLearningRoadmap(
   input: GeneratePersonalizedLearningRoadmapInput
-) {
+): Promise<GeneratePersonalizedLearningRoadmapOutput> {
   return await generatePersonalizedLearningRoadmap(input);
 }

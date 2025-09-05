@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
+import Link from 'next/link';
 import {
   Accordion,
   AccordionContent,
@@ -20,15 +21,21 @@ import {
   Book,
   Brain,
   CheckCircle,
-  ChevronRight,
   Cloud,
+  DollarSign,
+  ExternalLink,
   Loader2,
   Map,
   Rocket,
-  Sparkles,
   Target,
 } from 'lucide-react';
-import type { CareerRecs, Roadmap, AssessmentSubmitData } from '@/lib/types';
+import type {
+  CareerRecs,
+  Roadmap,
+  AssessmentSubmitData,
+  RoadmapPhase,
+  RoadmapStep,
+} from '@/lib/types';
 import { getLearningRoadmap } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Progress } from './ui/progress';
@@ -48,37 +55,23 @@ type DashboardProps = {
   assessmentData: AssessmentSubmitData;
 };
 
-type RoadmapStep = {
-  text: string;
+type ClientRoadmapStep = RoadmapStep & {
   completed: boolean;
 };
 
-type RoadmapPhase = {
+type ClientRoadmapPhase = {
   title: string;
-  steps: RoadmapStep[];
+  steps: ClientRoadmapStep[];
 };
 
-function parseRoadmap(roadmapText: string): RoadmapPhase[] {
-  const phases: RoadmapPhase[] = [];
-  const phaseRegex = /Phase \d+:\s*(.*)/g;
-  const stepRegex = /-\s*(.*)/g;
-
-  const parts = roadmapText.split(phaseRegex).filter(p => p.trim() !== '');
-
-  for (let i = 0; i < parts.length; i += 2) {
-    const title = parts[i].trim();
-    const stepsContent = parts[i + 1] || '';
-    const steps: RoadmapStep[] = [];
-    let match;
-    while ((match = stepRegex.exec(stepsContent)) !== null) {
-      steps.push({ text: match[1].trim(), completed: false });
-    }
-    phases.push({ title, steps });
-  }
-
-  return phases.length > 0
-    ? phases
-    : [{ title: 'Generated Roadmap', steps: [{ text: roadmapText, completed: false }] }];
+function processRoadmap(roadmap: Roadmap): ClientRoadmapPhase[] {
+  return roadmap.roadmap.map(phase => ({
+    ...phase,
+    steps: phase.steps.map(step => ({
+      ...step,
+      completed: false,
+    })),
+  }));
 }
 
 export default function Dashboard({
@@ -86,8 +79,8 @@ export default function Dashboard({
   assessmentData,
 }: DashboardProps) {
   const [selectedCareer, setSelectedCareer] = useState<string | null>(null);
-  const [roadmap, setRoadmap] = useState<Roadmap | null>(null);
-  const [parsedRoadmap, setParsedRoadmap] = useState<RoadmapPhase[]>([]);
+  const [roadmapData, setRoadmapData] = useState<Roadmap | null>(null);
+  const [clientRoadmap, setClientRoadmap] = useState<ClientRoadmapPhase[]>([]);
   const [isLoadingRoadmap, setIsLoadingRoadmap] = useState(false);
   const { toast } = useToast();
 
@@ -99,22 +92,30 @@ export default function Dashboard({
   useEffect(() => {
     if (recommendations.length > 0 && !selectedCareer) {
       setSelectedCareer(recommendations[0].career);
+      handleGenerateRoadmap(recommendations[0].career, false);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recommendations, selectedCareer]);
 
-  const handleGenerateRoadmap = async (career: string) => {
-    setSelectedCareer(career);
+  const handleGenerateRoadmap = async (
+    career: string,
+    isUserClick: boolean = true
+  ) => {
+    if (isUserClick) {
+      setSelectedCareer(career);
+    }
     setIsLoadingRoadmap(true);
-    setRoadmap(null);
-    setParsedRoadmap([]);
+    setRoadmapData(null);
+    setClientRoadmap([]);
     try {
       const result = await getLearningRoadmap({
         careerPath: career,
         userSkills: assessmentData.userSkills,
         userExperience: assessmentData.userExperience,
+        learningStyle: assessmentData.learningStyle,
       });
-      setRoadmap(result);
-      setParsedRoadmap(parseRoadmap(result.roadmap));
+      setRoadmapData(result);
+      setClientRoadmap(processRoadmap(result));
     } catch (error) {
       toast({
         variant: 'destructive',
@@ -128,24 +129,24 @@ export default function Dashboard({
   };
 
   const handleStepToggle = (phaseIndex: number, stepIndex: number) => {
-    const newParsedRoadmap = [...parsedRoadmap];
-    newParsedRoadmap[phaseIndex].steps[stepIndex].completed =
-      !newParsedRoadmap[phaseIndex].steps[stepIndex].completed;
-    setParsedRoadmap(newParsedRoadmap);
+    const newClientRoadmap = [...clientRoadmap];
+    newClientRoadmap[phaseIndex].steps[stepIndex].completed =
+      !newClientRoadmap[phaseIndex].steps[stepIndex].completed;
+    setClientRoadmap(newClientRoadmap);
   };
 
   const totalSteps = useMemo(
-    () => parsedRoadmap.reduce((sum, phase) => sum + phase.steps.length, 0),
-    [parsedRoadmap]
+    () => clientRoadmap.reduce((sum, phase) => sum + phase.steps.length, 0),
+    [clientRoadmap]
   );
   const completedSteps = useMemo(
     () =>
-      parsedRoadmap.reduce(
+      clientRoadmap.reduce(
         (sum, phase) =>
           sum + phase.steps.filter(step => step.completed).length,
         0
       ),
-    [parsedRoadmap]
+    [clientRoadmap]
   );
 
   const progressPercentage =
@@ -166,7 +167,6 @@ export default function Dashboard({
     return config;
   }, [skillsData]);
 
-
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
       <div className="lg:col-span-1 space-y-8">
@@ -182,22 +182,28 @@ export default function Dashboard({
           <CardContent className="space-y-3">
             {recommendations.map(({ career, description }) => (
               <Accordion type="single" collapsible key={career}>
-              <AccordionItem value={career} className="border-b-0">
-                  <Card className="mb-2">
+                <AccordionItem value={career} className="border-b-0">
+                  <Card
+                    className={`mb-2 transition-all ${
+                      selectedCareer === career
+                        ? 'border-primary shadow-primary/20'
+                        : ''
+                    }`}
+                  >
                     <AccordionTrigger
                       className="p-4 text-lg font-semibold hover:no-underline"
                       onClick={() => handleGenerateRoadmap(career)}
                     >
                       <div className="flex items-center gap-3">
                         <div
-                          className={`p-2 rounded-full ${
+                          className={`p-2 rounded-full transition-colors ${
                             selectedCareer === career
                               ? 'bg-primary/10'
                               : 'bg-muted'
                           }`}
                         >
                           <Rocket
-                            className={`w-5 h-5 ${
+                            className={`w-5 h-5 transition-colors ${
                               selectedCareer === career
                                 ? 'text-primary'
                                 : 'text-muted-foreground'
@@ -227,7 +233,10 @@ export default function Dashboard({
             </CardDescription>
           </CardHeader>
           <CardContent>
-             <ChartContainer config={chartConfig} className="min-h-[200px] w-full">
+            <ChartContainer
+              config={chartConfig}
+              className="min-h-[200px] w-full"
+            >
               <RechartsBarChart
                 accessibilityLayer
                 data={skillsData}
@@ -247,7 +256,11 @@ export default function Dashboard({
                   cursor={{ fill: 'hsl(var(--muted))' }}
                   content={<ChartTooltipContent />}
                 />
-                <Bar dataKey="level" radius={[0, 4, 4, 0]} fill="hsl(var(--primary))" />
+                <Bar
+                  dataKey="level"
+                  radius={[0, 4, 4, 0]}
+                  fill="hsl(var(--primary))"
+                />
               </RechartsBarChart>
             </ChartContainer>
           </CardContent>
@@ -260,7 +273,9 @@ export default function Dashboard({
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-muted-foreground">{careerRecs.personalityMap}</p>
+            <p className="text-sm text-muted-foreground">
+              {careerRecs.personalityMap}
+            </p>
           </CardContent>
         </Card>
 
@@ -272,21 +287,25 @@ export default function Dashboard({
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
             {careerRecs.interestCloud.map(interest => (
-              <Badge key={interest} variant="secondary">{interest}</Badge>
+              <Badge key={interest} variant="secondary">
+                {interest}
+              </Badge>
             ))}
           </CardContent>
         </Card>
       </div>
 
       <div className="lg:col-span-2">
-        <Card className="shadow-xl shadow-primary/10">
+        <Card className="shadow-xl shadow-primary/10 sticky top-8">
           <CardHeader>
             <CardTitle className="font-headline text-2xl flex items-center gap-2">
               <Map className="text-primary" /> Your Learning Roadmap
             </CardTitle>
             <CardDescription>
               Your personalized, AI-generated plan to achieve your career goals.
-              {selectedCareer && ` For: ${selectedCareer}`}
+              {selectedCareer && (
+                <span className="font-semibold text-primary">{` For: ${selectedCareer}`}</span>
+              )}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -298,7 +317,7 @@ export default function Dashboard({
                   Our AI is crafting the perfect plan for you.
                 </p>
               </div>
-            ) : parsedRoadmap.length > 0 ? (
+            ) : clientRoadmap.length > 0 ? (
               <div className="space-y-6">
                 <div>
                   <div className="flex justify-between items-center mb-2">
@@ -310,18 +329,17 @@ export default function Dashboard({
                   <Progress value={progressPercentage} className="h-3" />
                 </div>
                 <Accordion
-                  type="single"
-                  collapsible
-                  className="w-full"
-                  defaultValue="Phase 1"
+                  type="multiple"
+                  className="w-full space-y-2"
+                  defaultValue={clientRoadmap.map(p => p.title)}
                 >
-                  {parsedRoadmap.map((phase, phaseIndex) => (
+                  {clientRoadmap.map((phase, phaseIndex) => (
                     <AccordionItem
                       key={phase.title}
                       value={phase.title}
                       className="border-b-0"
                     >
-                      <Card className="mb-2">
+                      <Card className="mb-2 bg-muted/20">
                         <AccordionTrigger className="p-4 text-lg font-semibold hover:no-underline">
                           <div className="flex items-center gap-3">
                             <div className="p-2 bg-primary/10 rounded-full">
@@ -331,30 +349,78 @@ export default function Dashboard({
                           </div>
                         </AccordionTrigger>
                         <AccordionContent className="p-4 pt-0">
-                          <div className="space-y-3">
+                          <div className="space-y-4">
                             {phase.steps.map((step, stepIndex) => (
                               <div
-                                key={step.text}
-                                className={`flex items-start gap-3 p-3 rounded-md transition-colors ${
+                                key={step.title}
+                                className={`p-4 rounded-md transition-colors ${
                                   step.completed
-                                    ? 'bg-primary/5 text-muted-foreground line-through'
-                                    : 'bg-muted/50'
+                                    ? 'bg-primary/5'
+                                    : 'bg-background'
                                 }`}
                               >
-                                <button
-                                  onClick={() =>
-                                    handleStepToggle(phaseIndex, stepIndex)
-                                  }
-                                >
-                                  <CheckCircle
-                                    className={`w-5 h-5 mt-0.5 shrink-0 transition-colors ${
-                                      step.completed
-                                        ? 'text-primary'
-                                        : 'text-muted-foreground/50'
-                                    }`}
-                                  />
-                                </button>
-                                <p className="flex-1">{step.text}</p>
+                                <div className="flex items-start gap-3">
+                                  <button
+                                    onClick={() =>
+                                      handleStepToggle(phaseIndex, stepIndex)
+                                    }
+                                    className="mt-1"
+                                  >
+                                    <CheckCircle
+                                      className={`w-5 h-5 shrink-0 transition-colors ${
+                                        step.completed
+                                          ? 'text-primary'
+                                          : 'text-muted-foreground/50'
+                                      }`}
+                                    />
+                                  </button>
+                                  <div className="flex-1">
+                                    <p
+                                      className={`font-medium ${
+                                        step.completed
+                                          ? 'text-muted-foreground line-through'
+                                          : ''
+                                      }`}
+                                    >
+                                      {step.title}
+                                    </p>
+                                    <div className="mt-3 space-y-2">
+                                      <h4 className="text-sm font-semibold">
+                                        Recommended Resources:
+                                      </h4>
+                                      <ul className="space-y-2">
+                                        {step.resources.map(resource => (
+                                          <li
+                                            key={resource.url}
+                                            className="flex items-center justify-between"
+                                          >
+                                            <div className="flex items-center gap-2">
+                                              {resource.type === 'paid' ? (
+                                                <DollarSign className="w-4 h-4 text-amber-500" />
+                                              ) : (
+                                                <Book className="w-4 h-4 text-green-500" />
+                                              )}
+                                              <span>{resource.name}</span>
+                                            </div>
+                                            <Button
+                                              variant="ghost"
+                                              size="sm"
+                                              asChild
+                                            >
+                                              <Link
+                                                href={resource.url}
+                                                target="_blank"
+                                              >
+                                                View
+                                                <ExternalLink className="ml-2 h-4 w-4" />
+                                              </Link>
+                                            </Button>
+                                          </li>
+                                        ))}
+                                      </ul>
+                                    </div>
+                                  </div>
+                                </div>
                               </div>
                             ))}
                           </div>

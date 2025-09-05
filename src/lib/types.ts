@@ -4,6 +4,7 @@ export type AssessmentSubmitData = {
   lifeSkills: string[];
   interests: string[];
   userExperience: string;
+  learningStyle: string;
 };
 
 export type CareerRecs = {
@@ -19,6 +20,22 @@ export type CareerRecs = {
   interestCloud: string[];
 };
 
+export type Resource = {
+  name: string;
+  type: 'free' | 'paid';
+  url: string;
+};
+
+export type RoadmapStep = {
+  title: string;
+  resources: Resource[];
+};
+
+export type RoadmapPhase = {
+  title: string;
+  steps: RoadmapStep[];
+};
+
 export type Roadmap = {
-  roadmap: string;
+  roadmap: RoadmapPhase[];
 };

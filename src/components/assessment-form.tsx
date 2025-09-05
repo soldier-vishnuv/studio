@@ -13,6 +13,7 @@ import {
   User,
   Users,
   Code,
+  BookOpen,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -59,6 +60,7 @@ const formSchema = z.object({
     message: 'You have to select at least one item.',
   }),
   experience: z.string().optional(),
+  learningStyle: z.string().min(1, 'Please select your preferred learning style.'),
 });
 
 type AssessmentFormProps = {
@@ -160,6 +162,7 @@ export default function AssessmentForm({ onSubmit }: AssessmentFormProps) {
       techSkills: '',
       interests: [],
       experience: '',
+      learningStyle: '',
     },
   });
 
@@ -184,6 +187,7 @@ export default function AssessmentForm({ onSubmit }: AssessmentFormProps) {
       lifeSkills: values.lifeSkills,
       interests: values.interests,
       userExperience: values.experience || 'No prior experience provided.',
+      learningStyle: values.learningStyle,
     });
     // setIsSubmitting(false) is not called to keep the button in loading state until dashboard loads
   }
@@ -400,6 +404,38 @@ export default function AssessmentForm({ onSubmit }: AssessmentFormProps) {
                   )}
                 />
               </div>
+              
+              <div className="space-y-6 p-6 rounded-lg border bg-card">
+                <h3 className="flex items-center gap-2 font-semibold text-lg">
+                  <BookOpen className="w-5 h-5" /> Learning Style
+                </h3>
+                 <FormField
+                    control={form.control}
+                    name="learningStyle"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>How do you prefer to learn?</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          defaultValue={field.value}
+                        >
+                          <FormControl>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select your learning style" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="visual">Visual (videos, diagrams)</SelectItem>
+                            <SelectItem value="practical">Practical (hands-on projects, coding)</SelectItem>
+                            <SelectItem value="theory-oriented">Theory-oriented (reading, articles)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+              </div>
+
             </CardContent>
             <CardFooter className="flex-col gap-4 items-stretch">
               <Button

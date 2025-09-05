@@ -64,14 +64,16 @@ export default function MyCareerMapPage() {
           return <Dashboard careerRecs={results} assessmentData={assessmentData} />;
         }
         // This case handles if we land on dashboard without results (e.g. error)
+        // Or if the user refreshes the page on the dashboard
         return (
           <div className="text-center py-20">
             <h2 className="text-2xl font-semibold mb-4">
-              Something went wrong
+              Welcome Back!
             </h2>
-            <p className="text-muted-foreground">
-              We couldn't load your results. Please try the assessment again.
+            <p className="text-muted-foreground mb-6">
+              It looks like you've refreshed the page. Please start the assessment again to see your results.
             </p>
+            <AssessmentForm onSubmit={handleSubmit} />
           </div>
         );
       default:
