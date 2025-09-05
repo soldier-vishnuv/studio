@@ -1,26 +1,14 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { useForm, Controller } from 'react-hook-form';
 import { z } from 'zod';
-import {
-  Bot,
-  BrainCircuit,
-  ClipboardList,
-  Heart,
-  Loader2,
-  Sparkles,
-  User,
-  Users,
-  Code,
-  BookOpen,
-} from 'lucide-react';
+import { Bot, Loader2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -34,104 +22,77 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import type { AssessmentSubmitData } from '@/lib/types';
 import { useState } from 'react';
 import { Input } from './ui/input';
+import { RadioGroup, RadioGroupItem } from './ui/radio-group';
+import { cn } from '@/lib/utils';
+import { Textarea } from './ui/textarea';
 
 const formSchema = z.object({
-  q1: z.string().min(1, 'Please select an option.'),
-  q2: z.string().min(1, 'Please select an option.'),
-  q3: z.string().min(1, 'Please select an option.'),
-  q4: z.string().min(1, 'Please select an option.'),
-  q5: z.string().min(1, 'Please select an option.'),
-  lifeSkills: z.array(z.string()).refine(value => value.some(item => item), {
-    message: 'You have to select at least one item.',
-  }),
-  techSkills: z.string().min(3, 'Please list at least one skill.'),
-  interests: z.array(z.string()).refine(value => value.some(item => item), {
-    message: 'You have to select at least one item.',
-  }),
+  // Step 1: About You
+  groupProject: z.string().optional(),
+  energizedBy: z.string().optional(),
+  decisionMaking: z.string().optional(),
+
+  // Step 2: Skills & Interests
+  techSkills: z.string().optional(),
+  interests: z.array(z.string()).optional(),
+
+  // Step 3: Experience
   experience: z.string().optional(),
-  learningStyle: z.string().min(1, 'Please select your preferred learning style.'),
+  learningStyle: z.string().optional(),
+
+  // Step 4: Life Skills
+  lifeSkills: z.array(z.string()).optional(),
 });
 
 type AssessmentFormProps = {
   onSubmit: (data: AssessmentSubmitData) => void;
+  step: number;
+  setStep: (step: number) => void;
+  totalSteps: number;
 };
 
-const questions = [
+const personalityQuestions = [
   {
-    name: 'q1',
-    label: 'When working on a project, do you prefer:',
+    name: 'groupProject',
+    label: 'When faced with a group project, you prefer to...',
     options: [
-      {
-        value: 'A structured plan with clear steps.',
-        trait: 'conscientious and detail-oriented',
-      },
-      {
-        value: 'A flexible approach where you can improvise.',
-        trait: 'adaptable and open to new ideas',
-      },
+      { value: 'Lead and organize', trait: 'conscientious and detail-oriented' },
+      { value: 'Brainstorm ideas', trait: 'creative and open to new ideas' },
+      { value: 'Work on tasks quietly', trait: 'introverted and focused' },
+      { value: 'Maintain harmony', trait: 'empathetic and collaborative' },
     ],
   },
   {
-    name: 'q2',
-    label: 'In a social setting, are you more likely to:',
+    name: 'energizedBy',
+    label: 'You are more energized by...',
     options: [
-      {
-        value: 'Start conversations with new people.',
-        trait: 'extroverted and sociable',
-      },
-      {
-        value: 'Listen and observe from the sidelines.',
-        trait: 'introverted and observant',
-      },
+      { value: 'Large groups', trait: 'extroverted and sociable' },
+      { value: 'Small, deep conversations', trait: 'introverted and thoughtful' },
+      { value: 'Working alone', trait: 'independent and self-sufficient' },
+      { value: 'A mix of both', trait: 'adaptable' },
     ],
   },
   {
-    name: 'q3',
-    label: 'When faced with a problem, do you rely more on:',
+    name: 'decisionMaking',
+    label: 'When making decisions, you rely more on...',
     options: [
-      { value: 'Logic and data to find a solution.', trait: 'analytical' },
-      {
-        value: 'Empathy and how the solution affects others.',
-        trait: 'empathetic and collaborative',
-      },
+      { value: 'Logic and data', trait: 'analytical and logical' },
+      { value: 'Gut feeling and people', trait: 'intuitive and empathetic' },
+      { value: 'Past experiences', trait: 'practical and cautious' },
+      { value: 'New possibilities', trait: 'open-minded and forward-thinking' },
     ],
   },
-  {
-    name: 'q4',
-    label: 'Do you enjoy tasks that are:',
-    options: [
-      {
-        value: 'Creative and require imagination.',
-        trait: 'creative and imaginative',
-      },
-      {
-        value: 'Practical and have tangible results.',
-        trait: 'practical and results-driven',
-      },
-    ],
-  },
-  {
-    name: 'q5',
-    label: 'How do you handle stress?',
-    options: [
-      { value: 'I remain calm and composed.', trait: 'emotionally stable' },
-      {
-        value: 'I can get easily overwhelmed or anxious.',
-        trait: 'sensitive to pressure',
-      },
-    ],
-  },
+] as const;
+
+const interestItems = [
+  { id: 'social-impact', label: 'Social Impact' },
+  { id: 'entrepreneurship', label: 'Entrepreneurship' },
+  { id: 'research', label: 'Research' },
+  { id: 'corporate', label: 'Corporate' },
 ] as const;
 
 const lifeSkillsItems = [
@@ -139,183 +100,159 @@ const lifeSkillsItems = [
   { id: 'teamwork', label: 'Teamwork' },
   { id: 'adaptability', label: 'Adaptability' },
   { id: 'problem-solving', label: 'Problem Solving' },
+  { id: 'leadership', label: 'Leadership' },
+  { id: 'time-management', label: 'Time Management' },
 ] as const;
 
-const interestItems = [
-    { id: 'social-impact', label: 'Social Impact' },
-    { id: 'entrepreneurship', label: 'Entrepreneurship' },
-    { id: 'research', label: 'Research' },
-    { id: 'corporate', label: 'Corporate' },
-]
-
-export default function AssessmentForm({ onSubmit }: AssessmentFormProps) {
+export default function AssessmentForm({
+  onSubmit,
+  step,
+  setStep,
+  totalSteps,
+}: AssessmentFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      q1: '',
-      q2: '',
-      q3: '',
-      q4: '',
-      q5: '',
-      lifeSkills: [],
+      groupProject: '',
+      energizedBy: '',
+      decisionMaking: '',
       techSkills: '',
       interests: [],
       experience: '',
       learningStyle: '',
+      lifeSkills: [],
     },
   });
 
   async function handleFormSubmit(values: z.infer<typeof formSchema>) {
     setIsSubmitting(true);
     const traitMap = Object.fromEntries(
-      questions.flatMap(q =>
-        q.options.map(opt => [opt.value, opt.trait])
-      )
+        personalityQuestions.flatMap(q =>
+            q.options.map(opt => [opt.value, opt.trait])
+        )
     );
 
-    const personalityTraits = `This person is ${traitMap[values.q1]}, ${
-      traitMap[values.q2]
-    }, ${traitMap[values.q3]}, ${traitMap[values.q4]}, and ${
-      traitMap[values.q5]
-    }.`;
-    const userSkills = values.techSkills.split(',').map(s => s.trim());
+    const personalityTraits = [
+        values.groupProject ? traitMap[values.groupProject] : '',
+        values.energizedBy ? traitMap[values.energizedBy] : '',
+        values.decisionMaking ? traitMap[values.decisionMaking] : '',
+    ].filter(Boolean).join(', ');
+
+    const userSkills = values.techSkills ? values.techSkills.split(',').map(s => s.trim()) : [];
 
     await onSubmit({
       personalityTraits,
       userSkills,
-      lifeSkills: values.lifeSkills,
-      interests: values.interests,
+      lifeSkills: values.lifeSkills || [],
+      interests: values.interests || [],
       userExperience: values.experience || 'No prior experience provided.',
-      learningStyle: values.learningStyle,
+      learningStyle: values.learningStyle || 'practical',
     });
-    // setIsSubmitting(false) is not called to keep the button in loading state until dashboard loads
   }
 
-  return (
-    <div className="w-full max-w-2xl mx-auto">
-      <Card className="shadow-2xl shadow-primary/10">
-        <CardHeader>
-          <div className="flex items-center gap-4">
-            <div className="p-3 rounded-full bg-primary/10 border border-primary/20">
-              <BrainCircuit className="w-6 h-6 text-primary" />
-            </div>
-            <div>
-              <CardTitle className="font-headline text-3xl">
-                Discover Your Career Path
-              </CardTitle>
+  const handleNextStep = () => {
+    setStep(step + 1);
+  };
+
+  const renderStep = () => {
+    switch (step) {
+      case 1:
+        return (
+          <>
+            <CardHeader className="text-center">
+              <CardTitle className="text-3xl font-bold">About You</CardTitle>
               <CardDescription>
-                Answer a few questions to get personalized, AI-powered career
-                recommendations.
+                Let's start with a few questions to understand your work style
+                and preferences.
               </CardDescription>
-            </div>
-          </div>
-        </CardHeader>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleFormSubmit)}>
+            </CardHeader>
             <CardContent className="space-y-8">
-              <div className="space-y-6 p-6 rounded-lg border bg-card">
-                <h3 className="flex items-center gap-2 font-semibold text-lg">
-                  <User className="w-5 h-5" /> Psychometric Test
-                </h3>
-                {questions.map(q => (
-                  <FormField
-                    key={q.name}
-                    control={form.control}
-                    name={q.name}
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>{q.label}</FormLabel>
-                        <Select
+              {personalityQuestions.map(q => (
+                <FormField
+                  key={q.name}
+                  control={form.control}
+                  name={q.name}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="font-semibold text-base">
+                        {q.label}
+                      </FormLabel>
+                      <FormControl>
+                        <RadioGroup
                           onValueChange={field.onChange}
                           defaultValue={field.value}
+                          className="grid grid-cols-2 gap-4 pt-2"
                         >
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select an option" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            {q.options.map(opt => (
-                              <SelectItem key={opt.value} value={opt.value}>
-                                {opt.value}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                ))}
-              </div>
-
-              <div className="space-y-6 p-6 rounded-lg border bg-card">
-                <h3 className="flex items-center gap-2 font-semibold text-lg">
-                  <Users className="w-5 h-5" /> Life Skills Evaluation
-                </h3>
-                <FormField
-                  control={form.control}
-                  name="lifeSkills"
-                  render={() => (
-                    <FormItem>
-                       <FormDescription>
-                        Select the life skills that you are most confident in.
-                      </FormDescription>
-                      {lifeSkillsItems.map(item => (
-                        <FormField
-                          key={item.id}
-                          control={form.control}
-                          name="lifeSkills"
-                          render={({ field }) => {
-                            return (
-                              <FormItem
-                                key={item.id}
-                                className="flex flex-row items-start space-x-3 space-y-0"
+                          {q.options.map(opt => (
+                            <FormItem key={opt.value}>
+                              <FormControl>
+                                <RadioGroupItem
+                                  value={opt.value}
+                                  className="sr-only"
+                                />
+                              </FormControl>
+                              <FormLabel
+                                className={cn(
+                                  'flex items-center justify-center p-4 rounded-lg border-2 border-muted bg-popover hover:bg-accent hover:text-accent-foreground cursor-pointer transition-colors',
+                                  field.value === opt.value &&
+                                    'border-primary bg-primary/10'
+                                )}
                               >
-                                <FormControl>
-                                  <Checkbox
-                                    checked={field.value?.includes(item.id)}
-                                    onCheckedChange={checked => {
-                                      return checked
-                                        ? field.onChange([
-                                            ...field.value,
-                                            item.id,
-                                          ])
-                                        : field.onChange(
-                                            field.value?.filter(
-                                              value => value !== item.id
-                                            )
-                                          );
-                                    }}
-                                  />
-                                </FormControl>
-                                <FormLabel className="font-normal">
-                                  {item.label}
-                                </FormLabel>
-                              </FormItem>
-                            );
-                          }}
-                        />
-                      ))}
+                                {opt.value}
+                              </FormLabel>
+                            </FormItem>
+                          ))}
+                        </RadioGroup>
+                      </FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-              </div>
-
-               <div className="space-y-6 p-6 rounded-lg border bg-card">
-                <h3 className="flex items-center gap-2 font-semibold text-lg">
-                  <Heart className="w-5 h-5" /> Interest & Values Survey
-                </h3>
-                <FormField
-                  control={form.control}
-                  name="interests"
-                  render={() => (
-                    <FormItem>
-                       <FormDescription>
-                        What kind of work are you passionate about?
-                      </FormDescription>
+              ))}
+            </CardContent>
+          </>
+        );
+      case 2:
+        return (
+          <>
+            <CardHeader className="text-center">
+              <CardTitle className="text-3xl font-bold">
+                Skills & Interests
+              </CardTitle>
+              <CardDescription>
+                Tell us about your technical skills and what you're passionate
+                about.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-8">
+              <FormField
+                control={form.control}
+                name="techSkills"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="font-semibold text-base">
+                      Your Technical Skills
+                    </FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="e.g. JavaScript, Python, Data Analysis"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="interests"
+                render={() => (
+                  <FormItem>
+                    <FormLabel className="font-semibold text-base">
+                      I am interested in...
+                    </FormLabel>
+                    <div className="grid grid-cols-2 gap-4 pt-2">
                       {interestItems.map(item => (
                         <FormField
                           key={item.id}
@@ -325,19 +262,20 @@ export default function AssessmentForm({ onSubmit }: AssessmentFormProps) {
                             return (
                               <FormItem
                                 key={item.id}
-                                className="flex flex-row items-start space-x-3 space-y-0"
+                                className="flex flex-row items-center space-x-3 space-y-0"
                               >
                                 <FormControl>
                                   <Checkbox
                                     checked={field.value?.includes(item.id)}
                                     onCheckedChange={checked => {
+                                      const currentValue = field.value || [];
                                       return checked
                                         ? field.onChange([
-                                            ...field.value,
+                                            ...currentValue,
                                             item.id,
                                           ])
                                         : field.onChange(
-                                            field.value?.filter(
+                                            currentValue?.filter(
                                               value => value !== item.id
                                             )
                                           );
@@ -352,109 +290,189 @@ export default function AssessmentForm({ onSubmit }: AssessmentFormProps) {
                           }}
                         />
                       ))}
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <div className="space-y-6 p-6 rounded-lg border bg-card">
-                <h3 className="flex items-center gap-2 font-semibold text-lg">
-                  <Code className="w-5 h-5" /> Tech Skills Baseline
-                </h3>
-                <FormField
-                  control={form.control}
-                  name="techSkills"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Your Technical Skills</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="e.g. JavaScript, Python, Data Analysis, Digital Marketing"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormDescription>
-                        List your technical skills, separated by commas.
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-
-              <div className="space-y-6 p-6 rounded-lg border bg-card">
-                <h3 className="flex items-center gap-2 font-semibold text-lg">
-                  <ClipboardList className="w-5 h-5" /> Your Experience
-                </h3>
-                <FormField
-                  control={form.control}
-                  name="experience"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Your Experience (Optional)</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="Briefly describe your work or project experience."
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-              
-              <div className="space-y-6 p-6 rounded-lg border bg-card">
-                <h3 className="flex items-center gap-2 font-semibold text-lg">
-                  <BookOpen className="w-5 h-5" /> Learning Style
-                </h3>
-                 <FormField
-                    control={form.control}
-                    name="learningStyle"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>How do you prefer to learn?</FormLabel>
-                        <Select
-                          onValueChange={field.onChange}
-                          defaultValue={field.value}
-                        >
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select your learning style" />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectItem value="visual">Visual (videos, diagrams)</SelectItem>
-                            <SelectItem value="practical">Practical (hands-on projects, coding)</SelectItem>
-                            <SelectItem value="theory-oriented">Theory-oriented (reading, articles)</SelectItem>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-              </div>
-
-            </CardContent>
-            <CardFooter className="flex-col gap-4 items-stretch">
-              <Button
-                type="submit"
-                size="lg"
-                className="w-full font-bold text-base"
-                disabled={isSubmitting}
-              >
-                {isSubmitting ? (
-                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                ) : (
-                  <Sparkles className="mr-2 h-5 w-5" />
+                    </div>
+                    <FormMessage />
+                  </FormItem>
                 )}
-                Generate My Career Map
-              </Button>
-              <p className="text-xs text-muted-foreground text-center flex items-center justify-center gap-1.5">
-                <Bot className="w-3 h-3" /> Your results are generated by AI and
-                should be used as a guide.
-              </p>
+              />
+            </CardContent>
+          </>
+        );
+      case 3:
+        return (
+          <>
+            <CardHeader className="text-center">
+              <CardTitle className="text-3xl font-bold">
+                Experience & Learning Style
+              </CardTitle>
+              <CardDescription>
+                Describe your background and how you like to learn.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-8">
+              <FormField
+                control={form.control}
+                name="experience"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="font-semibold text-base">
+                      Your Experience (Optional)
+                    </FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="Briefly describe your work or project experience."
+                        {...field}
+                        rows={5}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <Controller
+                control={form.control}
+                name="learningStyle"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="font-semibold text-base">
+                      Preferred Learning Style
+                    </FormLabel>
+                    <FormControl>
+                      <RadioGroup
+                        onValueChange={field.onChange}
+                        defaultValue={field.value}
+                        className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2"
+                      >
+                        {[
+                          { value: 'visual', label: 'Visual (videos, diagrams)' },
+                          { value: 'practical', label: 'Practical (projects)' },
+                          { value: 'theory-oriented', label: 'Theoretical (reading)' },
+                        ].map(opt => (
+                          <FormItem key={opt.value}>
+                            <FormControl>
+                              <RadioGroupItem
+                                value={opt.value}
+                                className="sr-only"
+                              />
+                            </FormControl>
+                            <FormLabel
+                              className={cn(
+                                'flex items-center justify-center p-4 rounded-lg border-2 border-muted bg-popover hover:bg-accent hover:text-accent-foreground cursor-pointer transition-colors h-full',
+                                field.value === opt.value &&
+                                  'border-primary bg-primary/10'
+                              )}
+                            >
+                              {opt.label}
+                            </FormLabel>
+                          </FormItem>
+                        ))}
+                      </RadioGroup>
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+            </CardContent>
+          </>
+        );
+      case 4:
+        return (
+          <>
+            <CardHeader className="text-center">
+              <CardTitle className="text-3xl font-bold">
+                Life Skills Evaluation
+              </CardTitle>
+              <CardDescription>
+                Select the life skills you are most confident in.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <FormField
+                control={form.control}
+                name="lifeSkills"
+                render={() => (
+                  <FormItem>
+                    <div className="grid grid-cols-2 gap-4 pt-2">
+                      {lifeSkillsItems.map(item => (
+                        <FormField
+                          key={item.id}
+                          control={form.control}
+                          name="lifeSkills"
+                          render={({ field }) => (
+                            <FormItem
+                              key={item.id}
+                              className="flex flex-row items-center space-x-3 space-y-0 p-4 border rounded-lg"
+                            >
+                              <FormControl>
+                                <Checkbox
+                                  checked={field.value?.includes(item.id)}
+                                  onCheckedChange={checked => {
+                                    const currentValue = field.value || [];
+                                    return checked
+                                      ? field.onChange([
+                                          ...currentValue,
+                                          item.id,
+                                        ])
+                                      : field.onChange(
+                                          currentValue?.filter(
+                                            value => value !== item.id
+                                          )
+                                        );
+                                  }}
+                                />
+                              </FormControl>
+                              <FormLabel className="font-normal">
+                                {item.label}
+                              </FormLabel>
+                            </FormItem>
+                          )}
+                        />
+                      ))}
+                    </div>
+                    <FormMessage className="pt-4" />
+                  </FormItem>
+                )}
+              />
+            </CardContent>
+          </>
+        );
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div className="w-full max-w-3xl mx-auto">
+      <Card className="shadow-lg">
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(handleFormSubmit)}>
+            {renderStep()}
+            <CardFooter className="flex-col gap-4 items-stretch px-6 pb-6">
+              <div className="flex justify-end w-full">
+                {step < totalSteps && (
+                  <Button
+                    type="button"
+                    size="lg"
+                    onClick={handleNextStep}
+                  >
+                    Next Step
+                  </Button>
+                )}
+                {step === totalSteps && (
+                  <Button
+                    type="submit"
+                    size="lg"
+                    className="w-full font-bold text-base"
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting ? (
+                      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    ) : (
+                      <Bot className="mr-2 h-5 w-5" />
+                    )}
+                    Generate My Career Map
+                  </Button>
+                )}
+              </div>
             </CardFooter>
           </form>
         </Form>

@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 export type AssessmentSubmitData = {
   personalityTraits: string;
   userSkills: string[];

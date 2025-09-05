@@ -1,6 +1,6 @@
 'use client';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, BrainCircuit, GraduationCap, MapPin } from 'lucide-react';
+import { ArrowRight, Bot } from 'lucide-react';
 import Image from 'next/image';
 
 type HeroProps = {
@@ -14,12 +14,13 @@ export default function Hero({ onStart }: HeroProps) {
       <div className="absolute -bottom-20 -right-20 w-72 h-72 bg-accent/10 rounded-full filter blur-3xl opacity-50"></div>
 
       <div className="relative z-10">
-        <div className="inline-block bg-primary/10 text-primary font-semibold px-4 py-1 rounded-full text-sm mb-4">
+        <div className="inline-block bg-primary/10 text-primary font-semibold px-4 py-1 rounded-full text-sm mb-4 flex items-center gap-2">
+          <Bot className="w-4 h-4" />
           Powered by Generative AI
         </div>
         <h1 className="font-headline text-4xl md:text-6xl font-bold tracking-tight mb-4">
           Navigate Your Future with
-          <span className="text-primary"> MyCareerMap</span>
+          <span className="text-primary"> CareerCompass</span>
         </h1>
         <p className="max-w-2xl mx-auto text-lg text-muted-foreground mb-8">
           Unlock your potential with AI-driven career recommendations and a
