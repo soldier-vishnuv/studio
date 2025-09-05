@@ -3,3 +3,4 @@ config();
 
 import '@/ai/flows/recommend-careers-based-on-personality.ts';
 import '@/ai/flows/generate-personalized-learning-roadmap.ts';
+import '@/ai/flows/suggest-mentors.ts';

@@ -29,6 +29,10 @@ import {
   Rocket,
   Target,
   Clock,
+  Award,
+  Users,
+  Share2,
+  Lightbulb,
 } from 'lucide-react';
 import type {
   CareerRecs,
@@ -36,8 +40,9 @@ import type {
   AssessmentSubmitData,
   RoadmapPhase,
   RoadmapStep,
+  Mentor,
 } from '@/lib/types';
-import { getLearningRoadmap } from '@/app/actions';
+import { getLearningRoadmap, getMentorSuggestions } from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Progress } from './ui/progress';
 import { Badge } from './ui/badge';
@@ -52,6 +57,7 @@ import {
 import { ChartTooltipContent, ChartContainer } from './ui/chart';
 import { cn } from '@/lib/utils';
 import { CircularProgress } from './circular-progress';
+import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 
 type DashboardProps = {
   careerRecs: CareerRecs;
@@ -65,6 +71,7 @@ type ClientRoadmapStep = RoadmapStep & {
 type ClientRoadmapPhase = {
   title: string;
   steps: ClientRoadmapStep[];
+  completed: boolean;
 };
 
 type TimelineOption = '3 months' | '6 months' | '1 year';
@@ -77,8 +84,16 @@ function processRoadmap(roadmap: Roadmap): ClientRoadmapPhase[] {
       ...step,
       completed: false,
     })),
+    completed: false,
   }));
 }
+
+const badgeTiers = {
+  1: { name: 'Phase 1 Finisher', icon: <Award className="w-5 h-5 text-yellow-500" /> },
+  2: { name: 'Phase 2 Conqueror', icon: <Award className="w-5 h-5 text-slate-400" /> },
+  3: { name: 'Phase 3 Master', icon: <Award className="w-5 h-5 text-amber-300" /> },
+  default: { name: 'Roadmap Rockstar', icon: <Award className="w-5 h-5 text-primary" /> },
+};
 
 export default function Dashboard({
   careerRecs,
@@ -90,12 +105,36 @@ export default function Dashboard({
   const [isLoadingRoadmap, setIsLoadingRoadmap] = useState(false);
   const [selectedTimeline, setSelectedTimeline] =
     useState<TimelineOption>('3 months');
+  const [mentors, setMentors] = useState<Mentor[]>([]);
+  const [isLoadingMentors, setIsLoadingMentors] = useState(false);
+
   const { toast } = useToast();
 
   const recommendations = useMemo(
     () => careerRecs.careerRecommendations,
     [careerRecs]
   );
+  
+  const handleGenerateMentors = useCallback(async (career: string) => {
+    setIsLoadingMentors(true);
+    try {
+      const result = await getMentorSuggestions({
+        careerPath: career,
+        userSkills: assessmentData.userSkills,
+      });
+      setMentors(result.mentors);
+    } catch(e) {
+       toast({
+        variant: 'destructive',
+        title: 'Error suggesting mentors',
+        description:
+          'There was a problem suggesting mentors for you. Please try again.',
+      });
+    } finally {
+      setIsLoadingMentors(false);
+    }
+  }, [assessmentData, toast]);
+
 
   const handleGenerateRoadmap = useCallback(async (
     career: string,
@@ -109,6 +148,10 @@ export default function Dashboard({
     setIsLoadingRoadmap(true);
     setRoadmapData(null);
     setClientRoadmap([]);
+    setMentors([]);
+    
+    handleGenerateMentors(career);
+
     try {
       const result = await getLearningRoadmap({
         careerPath: career,
@@ -129,7 +172,7 @@ export default function Dashboard({
     } finally {
       setIsLoadingRoadmap(false);
     }
-  }, [assessmentData, toast]);
+  }, [assessmentData, toast, handleGenerateMentors]);
 
 
   useEffect(() => {
@@ -143,8 +186,15 @@ export default function Dashboard({
 
   const handleStepToggle = (phaseIndex: number, stepIndex: number) => {
     const newClientRoadmap = [...clientRoadmap];
-    newClientRoadmap[phaseIndex].steps[stepIndex].completed =
-      !newClientRoadmap[phaseIndex].steps[stepIndex].completed;
+    const phase = newClientRoadmap[phaseIndex];
+    phase.steps[stepIndex].completed = !phase.steps[stepIndex].completed;
+
+    if (phase.steps.every(step => step.completed)) {
+        phase.completed = true;
+    } else {
+        phase.completed = false;
+    }
+
     setClientRoadmap(newClientRoadmap);
   };
 
@@ -161,6 +211,8 @@ export default function Dashboard({
       ),
     [clientRoadmap]
   );
+  
+  const completedPhases = useMemo(() => clientRoadmap.filter(p => p.completed), [clientRoadmap]);
 
   const progressPercentage =
     totalSteps > 0 ? (completedSteps / totalSteps) * 100 : 0;
@@ -320,7 +372,7 @@ export default function Dashboard({
         </Card>
       </div>
 
-      <div className="lg:col-span-2">
+      <div className="lg:col-span-2 space-y-8">
         <Card className="shadow-xl shadow-primary/10 sticky top-8">
           <CardHeader>
             <CardTitle className="font-headline text-2xl flex items-center gap-2">
@@ -386,11 +438,19 @@ export default function Dashboard({
                     >
                       <Card className="mb-2 bg-muted/20">
                         <AccordionTrigger className="p-4 text-lg font-semibold hover:no-underline">
-                          <div className="flex items-center gap-3">
-                            <div className="p-2 bg-primary/10 rounded-full">
-                              <Rocket className="w-5 h-5 text-primary" />
+                          <div className="flex items-center justify-between w-full">
+                            <div className="flex items-center gap-3">
+                                <div className="p-2 bg-primary/10 rounded-full">
+                                <Rocket className="w-5 h-5 text-primary" />
+                                </div>
+                                {phase.title}
                             </div>
-                            {phase.title}
+                            {phase.completed && (
+                                <Badge variant="default" className="bg-green-500/10 text-green-700 hover:bg-green-500/20">
+                                    <CheckCircle className="w-4 h-4 mr-1" />
+                                    Completed
+                                </Badge>
+                            )}
                           </div>
                         </AccordionTrigger>
                         <AccordionContent className="p-4 pt-0">
@@ -463,6 +523,12 @@ export default function Dashboard({
                                           </li>
                                         ))}
                                       </ul>
+                                      <div className="pt-2">
+                                        <Button size="sm" variant="outline">
+                                            <Share2 className="w-4 h-4 mr-2" />
+                                            Share Project
+                                        </Button>
+                                      </div>
                                     </div>
                                   </div>
                                 </div>
@@ -489,6 +555,76 @@ export default function Dashboard({
             )}
           </CardContent>
         </Card>
+
+        {completedPhases.length > 0 && (
+            <Card className="shadow-lg">
+                <CardHeader>
+                    <CardTitle className="font-headline text-2xl flex items-center gap-2">
+                        <Award className="text-primary" /> Badges Earned
+                    </CardTitle>
+                    <CardDescription>
+                        Your achievements on your learning journey.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent className="flex flex-wrap gap-4">
+                    {completedPhases.map((phase, index) => {
+                        const tier = (badgeTiers as any)[index + 1] || badgeTiers.default;
+                        return (
+                            <div key={phase.title} className="flex flex-col items-center gap-2 text-center p-4 border rounded-lg bg-muted/20 w-32">
+                                {tier.icon}
+                                <p className="font-semibold text-sm">{tier.name}</p>
+                                <p className="text-xs text-muted-foreground">Completed: {phase.title}</p>
+                            </div>
+                        )
+                    })}
+                </CardContent>
+            </Card>
+        )}
+
+        {selectedCareer && (
+          <Card className="shadow-lg">
+            <CardHeader>
+              <CardTitle className="font-headline text-2xl flex items-center gap-2">
+                <Users className="text-primary" /> Mentor Connect
+              </CardTitle>
+              <CardDescription>
+                AI-powered suggestions for mentors in {selectedCareer}.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {isLoadingMentors ? (
+                <div className="flex items-center justify-center h-40 gap-2 text-muted-foreground">
+                  <Loader2 className="w-6 h-6 animate-spin" />
+                  <p>Finding mentors...</p>
+                </div>
+              ) : mentors.length > 0 ? (
+                <div className="space-y-4">
+                    {mentors.map(mentor => (
+                        <div key={mentor.name} className="flex items-start gap-4 p-3 border rounded-lg bg-background">
+                            <Avatar className="h-12 w-12 border-2 border-primary/20">
+                                <AvatarImage src={`https://api.dicebear.com/8.x/avataaars/svg?seed=${mentor.name}`} />
+                                <AvatarFallback>{mentor.name.substring(0,2)}</AvatarFallback>
+                            </Avatar>
+                            <div className="flex-1">
+                                <p className="font-bold">{mentor.name}</p>
+                                <p className="text-sm text-muted-foreground">{mentor.title} at {mentor.company}</p>
+                                <p className="text-xs mt-2 p-2 bg-primary/5 rounded-md text-primary-foreground/80 flex items-start gap-2">
+                                  <Lightbulb className="w-4 h-4 shrink-0 mt-0.5 text-primary" />
+                                  <span><span className="font-semibold">Match Reason:</span> {mentor.reason}</span>
+                                </p>
+                                <div className="flex flex-wrap gap-1 mt-2">
+                                    {mentor.expertise.map(skill => <Badge variant="secondary" key={skill}>{skill}</Badge>)}
+                                </div>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+              ) : (
+                <p className="text-sm text-center text-muted-foreground h-40 flex items-center justify-center">No mentor suggestions available at this time.</p>
+              )}
+            </CardContent>
+          </Card>
+        )}
       </div>
     </div>
   );

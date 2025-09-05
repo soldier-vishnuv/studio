@@ -10,6 +10,11 @@ import {
   GeneratePersonalizedLearningRoadmapInput,
   GeneratePersonalizedLearningRoadmapOutput,
 } from '@/ai/flows/generate-personalized-learning-roadmap';
+import {
+  suggestMentors,
+  SuggestMentorsInput,
+  SuggestMentorsOutput,
+} from '@/ai/flows/suggest-mentors';
 
 export async function getCareerRecommendations(
   input: RecommendCareersBasedOnPersonalityInput
@@ -21,4 +26,10 @@ export async function getLearningRoadmap(
   input: GeneratePersonalizedLearningRoadmapInput
 ): Promise<GeneratePersonalizedLearningRoadmapOutput> {
   return await generatePersonalizedLearningRoadmap(input);
+}
+
+export async function getMentorSuggestions(
+  input: SuggestMentorsInput
+): Promise<SuggestMentorsOutput> {
+  return await suggestMentors(input);
 }

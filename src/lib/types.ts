@@ -42,3 +42,11 @@ export type RoadmapPhase = {
 export type Roadmap = {
   roadmap: RoadmapPhase[];
 };
+
+export type Mentor = {
+  name: string;
+  title: string;
+  company: string;
+  expertise: string[];
+  reason: string;
+};
