@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import {
   Accordion,
@@ -28,6 +28,7 @@ import {
   Map,
   Rocket,
   Target,
+  Clock,
 } from 'lucide-react';
 import type {
   CareerRecs,
@@ -49,6 +50,7 @@ import {
   BarChart as RechartsBarChart,
 } from 'recharts';
 import { ChartTooltipContent, ChartContainer } from './ui/chart';
+import { cn } from '@/lib/utils';
 
 type DashboardProps = {
   careerRecs: CareerRecs;
@@ -63,6 +65,9 @@ type ClientRoadmapPhase = {
   title: string;
   steps: ClientRoadmapStep[];
 };
+
+type TimelineOption = '3 months' | '6 months' | '1 year';
+const timelineOptions: TimelineOption[] = ['3 months', '6 months', '1 year'];
 
 function processRoadmap(roadmap: Roadmap): ClientRoadmapPhase[] {
   return roadmap.roadmap.map(phase => ({
@@ -82,6 +87,8 @@ export default function Dashboard({
   const [roadmapData, setRoadmapData] = useState<Roadmap | null>(null);
   const [clientRoadmap, setClientRoadmap] = useState<ClientRoadmapPhase[]>([]);
   const [isLoadingRoadmap, setIsLoadingRoadmap] = useState(false);
+  const [selectedTimeline, setSelectedTimeline] =
+    useState<TimelineOption>('3 months');
   const { toast } = useToast();
 
   const recommendations = useMemo(
@@ -89,20 +96,14 @@ export default function Dashboard({
     [careerRecs]
   );
 
-  useEffect(() => {
-    if (recommendations.length > 0 && !selectedCareer) {
-      setSelectedCareer(recommendations[0].career);
-      handleGenerateRoadmap(recommendations[0].career, false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recommendations, selectedCareer]);
-
-  const handleGenerateRoadmap = async (
+  const handleGenerateRoadmap = useCallback(async (
     career: string,
+    timeline: TimelineOption,
     isUserClick: boolean = true
   ) => {
     if (isUserClick) {
       setSelectedCareer(career);
+      setSelectedTimeline(timeline);
     }
     setIsLoadingRoadmap(true);
     setRoadmapData(null);
@@ -113,6 +114,7 @@ export default function Dashboard({
         userSkills: assessmentData.userSkills,
         userExperience: assessmentData.userExperience,
         learningStyle: assessmentData.learningStyle,
+        timeline: timeline,
       });
       setRoadmapData(result);
       setClientRoadmap(processRoadmap(result));
@@ -126,7 +128,17 @@ export default function Dashboard({
     } finally {
       setIsLoadingRoadmap(false);
     }
-  };
+  }, [assessmentData, toast]);
+
+
+  useEffect(() => {
+    if (recommendations.length > 0 && !selectedCareer) {
+      const firstCareer = recommendations[0].career;
+      setSelectedCareer(firstCareer);
+      handleGenerateRoadmap(firstCareer, selectedTimeline, false);
+    }
+  }, [recommendations, selectedCareer, handleGenerateRoadmap, selectedTimeline]);
+
 
   const handleStepToggle = (phaseIndex: number, stepIndex: number) => {
     const newClientRoadmap = [...clientRoadmap];
@@ -192,7 +204,11 @@ export default function Dashboard({
                   >
                     <AccordionTrigger
                       className="p-4 text-lg font-semibold hover:no-underline"
-                      onClick={() => handleGenerateRoadmap(career)}
+                      onClick={() => {
+                        if (selectedCareer !== career) {
+                           handleGenerateRoadmap(career, selectedTimeline)
+                        }
+                      }}
                     >
                       <div className="flex items-center gap-3">
                         <div
@@ -309,6 +325,26 @@ export default function Dashboard({
             </CardDescription>
           </CardHeader>
           <CardContent>
+            <div className="flex items-center gap-2 mb-6 p-3 bg-muted/50 rounded-lg">
+              <Clock className="w-5 h-5 text-primary" />
+              <p className="font-semibold text-sm">Choose Your Timeline:</p>
+              <div className="flex gap-2">
+                {timelineOptions.map(option => (
+                  <Button
+                    key={option}
+                    size="sm"
+                    variant={selectedTimeline === option ? 'default' : 'outline'}
+                    onClick={() => {
+                        if (selectedCareer) {
+                            handleGenerateRoadmap(selectedCareer, option)
+                        }
+                    }}
+                  >
+                    {option}
+                  </Button>
+                ))}
+              </div>
+            </div>
             {isLoadingRoadmap ? (
               <div className="flex flex-col items-center justify-center h-96 gap-4 text-muted-foreground">
                 <Loader2 className="w-12 h-12 animate-spin text-primary" />

@@ -22,6 +22,7 @@ const GeneratePersonalizedLearningRoadmapInputSchema = z.object({
   learningStyle: z
     .string()
     .describe('The user’s preferred learning style (e.g., visual, practical, theory-oriented).'),
+  timeline: z.string().describe('The desired timeline to complete the roadmap (e.g., "3 months", "6 months", "1 year").'),
 });
 
 export type GeneratePersonalizedLearningRoadmapInput = z.infer<
@@ -66,7 +67,8 @@ const generatePersonalizedLearningRoadmapPrompt = ai.definePrompt({
   output: {schema: GeneratePersonalizedLearningRoadmapOutputSchema},
   prompt: `You are an expert career counselor specializing in creating personalized learning roadmaps.
 
-  Based on the user's chosen career path, current skills, prior experience, and learning style, generate a 3-phase learning roadmap with actionable steps (milestones).
+  Based on the user's chosen career path, current skills, prior experience, learning style, and desired timeline, generate a learning roadmap with actionable steps (milestones).
+  The roadmap should be realistically achievable within the given timeline. For a 3-month timeline, the roadmap should have 3 phases. For a 6-month timeline, it should have 6 phases, and for a 1-year timeline, it can have more.
   Each step should include at least one free and one paid resource recommendation (e.g., NPTEL, YouTube, Kaggle for free; Coursera, Udemy, LinkedIn Learning for paid).
   The resource recommendations should be tailored to the user's learning style.
 
@@ -74,8 +76,9 @@ const generatePersonalizedLearningRoadmapPrompt = ai.definePrompt({
   User Skills: {{#if userSkills}}{{#each userSkills}} - {{{this}}}{{/each}}{{else}}None{{/if}}
   User Experience: {{{userExperience}}}
   Learning Style: {{{learningStyle}}}
+  Timeline: {{{timeline}}}
 
-  Generate a structured roadmap.`,
+  Generate a structured roadmap. Ensure all provided resource URLs are valid and working.`,
 });
 
 const generatePersonalizedLearningRoadmapFlow = ai.defineFlow(
