@@ -133,7 +133,7 @@ export default function Dashboard({
   const { toast } = useToast();
 
   const recommendations = useMemo(
-    () => careerRecs.careerRecommendations,
+    () => careerRecs.careerClusters,
     [careerRecs]
   );
   
@@ -199,7 +199,7 @@ export default function Dashboard({
 
   useEffect(() => {
     if (recommendations.length > 0 && !selectedCareer) {
-      const firstCareer = recommendations[0].career;
+      const firstCareer = recommendations[0].cluster;
       setSelectedCareer(firstCareer);
       handleGenerateRoadmap(firstCareer, selectedTimeline, false);
     }
@@ -282,19 +282,19 @@ export default function Dashboard({
         <Card className="shadow-lg">
           <CardHeader>
             <CardTitle className="font-headline text-2xl flex items-center gap-2">
-              <Target className="text-primary" /> Career Matches
+              <Target className="text-primary" /> Career Clusters
             </CardTitle>
             <CardDescription>
-              Based on your assessment, here are your top career matches.
+              Based on your assessment, here are your top career clusters.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            {recommendations.map(({ career, description, successPotential }) => (
-              <Accordion type="single" collapsible key={career}>
-                <AccordionItem value={career} className="border-b-0">
+            {recommendations.map(({ cluster, description, successPotential }) => (
+              <Accordion type="single" collapsible key={cluster}>
+                <AccordionItem value={cluster} className="border-b-0">
                   <Card
                     className={`mb-2 transition-all ${
-                      selectedCareer === career
+                      selectedCareer === cluster
                         ? 'border-primary shadow-primary/20'
                         : ''
                     }`}
@@ -302,8 +302,8 @@ export default function Dashboard({
                     <AccordionTrigger
                       className="p-4 text-lg font-semibold hover:no-underline"
                       onClick={() => {
-                        if (selectedCareer !== career) {
-                           handleGenerateRoadmap(career, selectedTimeline)
+                        if (selectedCareer !== cluster) {
+                           handleGenerateRoadmap(cluster, selectedTimeline)
                         }
                       }}
                     >
@@ -311,20 +311,20 @@ export default function Dashboard({
                         <div className="flex items-center gap-3">
                           <div
                             className={`p-2 rounded-full transition-colors ${
-                              selectedCareer === career
+                              selectedCareer === cluster
                                 ? 'bg-primary/10'
                                 : 'bg-muted'
                             }`}
                           >
                             <Rocket
                               className={`w-5 h-5 transition-colors ${
-                                selectedCareer === career
+                                selectedCareer === cluster
                                   ? 'text-primary'
                                   : 'text-muted-foreground'
                               }`}
                             />
                           </div>
-                          <span className="text-base">{career}</span>
+                          <span className="text-base">{cluster}</span>
                         </div>
                         <div className="flex items-center gap-2">
                           <CircularProgress value={successPotential} />
@@ -339,7 +339,7 @@ export default function Dashboard({
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => handleExplainCareer(career)}
+                        onClick={() => handleExplainCareer(cluster)}
                       >
                         <MessageSquare className="w-4 h-4 mr-2" />
                         Ask AI Mentor
@@ -597,7 +597,7 @@ export default function Dashboard({
               <div className="flex flex-col items-center justify-center h-96 gap-4 text-center text-muted-foreground border-2 border-dashed rounded-lg">
                 <Book className="w-12 h-12" />
                 <p className="font-semibold">
-                  Select a career to generate your roadmap
+                  Select a career cluster to generate your roadmap
                 </p>
                 <p className="text-sm max-w-xs">
                   Choose one of your career matches to see a step-by-step

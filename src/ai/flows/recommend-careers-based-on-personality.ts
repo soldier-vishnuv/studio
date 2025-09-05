@@ -25,23 +25,23 @@ export type RecommendCareersBasedOnPersonalityInput = z.infer<
 >;
 
 const RecommendCareersBasedOnPersonalityOutputSchema = z.object({
-  careerRecommendations: z
+  careerClusters: z
     .array(
       z.object({
-        career: z.string().describe('The name of the career.'),
+        cluster: z.string().describe('The name of the career cluster (e.g., "Data & AI", "Green Tech").'),
         description: z
           .string()
-          .describe('A brief description of why this career is a good fit.'),
+          .describe('A brief description of why this career cluster is a good fit.'),
         successPotential: z
           .number()
           .min(0)
           .max(100)
           .describe(
-            "An estimated success potential percentage (0-100) based on the alignment of the user's profile with the career."
+            "An estimated success potential percentage (0-100) based on the alignment of the user's profile with the career cluster."
           ),
       })
     )
-    .describe('A list of recommended careers based on personality traits.'),
+    .describe('A list of recommended career clusters based on personality traits.'),
   skillGraph: z
     .array(
       z.object({
@@ -71,10 +71,11 @@ const prompt = ai.definePrompt({
   name: 'recommendCareersBasedOnPersonalityPrompt',
   input: {schema: RecommendCareersBasedOnPersonalityInputSchema},
   output: {schema: RecommendCareersBasedOnPersonalityOutputSchema},
-  prompt: `You are a career counselor who specializes in creating a 360° profile for students and recommending careers.
+  prompt: `You are a career counselor who specializes in creating a 360° profile for students and recommending career pathways.
 
-You will use this information to recommend careers that align with the user's personality, skills, and interests.
-For each career, you must provide a "successPotential" score from 0-100. This score should represent the alignment between the user's profile (skills, personality, interests) and the typical requirements and environment of that career. A high score indicates a strong match.
+Instead of specific job titles, you will recommend broader "Career Clusters" like "Data & AI", "Green Tech", "Healthcare", "Creative Industries", "Fintech", "Robotics & Automation", etc.
+You will use this information to recommend career clusters that align with the user's personality, skills, and interests.
+For each cluster, you must provide a "successPotential" score from 0-100. This score should represent the alignment between the user's profile (skills, personality, interests) and the typical requirements and environment of that career cluster. A high score indicates a strong match.
 Generate a full 360° profile including a Skill Graph, a Personality Map, and an Interest Cloud.
 
 - Personality Traits: {{{personalityTraits}}}
@@ -82,7 +83,7 @@ Generate a full 360° profile including a Skill Graph, a Personality Map, and an
 - User's Life Skills: {{{lifeSkills}}}
 - User's Interests and Values: {{{interests}}}
 
-Recommend at least 3 careers. For the skill graph, estimate the user's proficiency level (0-100) based on the skills provided. The personality map should be a descriptive summary. The interest cloud should be a list of keywords.`,
+Recommend at least 3 career clusters. For the skill graph, estimate the user's proficiency level (0-100) based on the skills provided. The personality map should be a descriptive summary. The interest cloud should be a list of keywords.`,
 });
 
 const recommendCareersBasedOnPersonalityFlow = ai.defineFlow(

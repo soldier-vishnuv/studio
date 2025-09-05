@@ -10,8 +10,8 @@ export type AssessmentSubmitData = {
 };
 
 export type CareerRecs = {
-  careerRecommendations: {
-    career: string;
+  careerClusters: {
+    cluster: string;
     description: string;
     successPotential: number;
   }[];
