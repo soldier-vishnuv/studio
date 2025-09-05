@@ -13,9 +13,10 @@ export type CareerRecs = {
   careerRecommendations: {
     career: string;
     description: string;
+    successPotential: number;
   }[];
   skillGraph: {
-    name: string;
+    name:string;
     level: number;
   }[];
   personalityMap: string;

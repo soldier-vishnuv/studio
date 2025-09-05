@@ -26,17 +26,36 @@ export type RecommendCareersBasedOnPersonalityInput = z.infer<
 
 const RecommendCareersBasedOnPersonalityOutputSchema = z.object({
   careerRecommendations: z
-    .array(z.object({
-      career: z.string().describe('The name of the career.'),
-      description: z.string().describe('A brief description of why this career is a good fit.'),
-    }))
+    .array(
+      z.object({
+        career: z.string().describe('The name of the career.'),
+        description: z
+          .string()
+          .describe('A brief description of why this career is a good fit.'),
+        successPotential: z
+          .number()
+          .min(0)
+          .max(100)
+          .describe(
+            "An estimated success potential percentage (0-100) based on the alignment of the user's profile with the career."
+          ),
+      })
+    )
     .describe('A list of recommended careers based on personality traits.'),
-    skillGraph: z.array(z.object({
-      name: z.string(),
-      level: z.number().min(0).max(100),
-    })).describe('A graph of the user\'s skills and their estimated proficiency.'),
-    personalityMap: z.string().describe('A summary of the user\'s personality profile.'),
-    interestCloud: z.array(z.string()).describe('A list of keywords representing the user\'s interests.'),
+  skillGraph: z
+    .array(
+      z.object({
+        name: z.string(),
+        level: z.number().min(0).max(100),
+      })
+    )
+    .describe("A graph of the user's skills and their estimated proficiency."),
+  personalityMap: z
+    .string()
+    .describe("A summary of the user's personality profile."),
+  interestCloud: z
+    .array(z.string())
+    .describe("A list of keywords representing the user's interests."),
 });
 export type RecommendCareersBasedOnPersonalityOutput = z.infer<
   typeof RecommendCareersBasedOnPersonalityOutputSchema
@@ -55,6 +74,7 @@ const prompt = ai.definePrompt({
   prompt: `You are a career counselor who specializes in creating a 360° profile for students and recommending careers.
 
 You will use this information to recommend careers that align with the user's personality, skills, and interests.
+For each career, you must provide a "successPotential" score from 0-100. This score should represent the alignment between the user's profile (skills, personality, interests) and the typical requirements and environment of that career. A high score indicates a strong match.
 Generate a full 360° profile including a Skill Graph, a Personality Map, and an Interest Cloud.
 
 - Personality Traits: {{{personalityTraits}}}

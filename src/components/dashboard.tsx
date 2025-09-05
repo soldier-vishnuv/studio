@@ -51,6 +51,7 @@ import {
 } from 'recharts';
 import { ChartTooltipContent, ChartContainer } from './ui/chart';
 import { cn } from '@/lib/utils';
+import { CircularProgress } from './circular-progress';
 
 type DashboardProps = {
   careerRecs: CareerRecs;
@@ -192,7 +193,7 @@ export default function Dashboard({
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
-            {recommendations.map(({ career, description }) => (
+            {recommendations.map(({ career, description, successPotential }) => (
               <Accordion type="single" collapsible key={career}>
                 <AccordionItem value={career} className="border-b-0">
                   <Card
@@ -210,23 +211,31 @@ export default function Dashboard({
                         }
                       }}
                     >
-                      <div className="flex items-center gap-3">
-                        <div
-                          className={`p-2 rounded-full transition-colors ${
-                            selectedCareer === career
-                              ? 'bg-primary/10'
-                              : 'bg-muted'
-                          }`}
-                        >
-                          <Rocket
-                            className={`w-5 h-5 transition-colors ${
+                      <div className="flex items-center justify-between w-full">
+                        <div className="flex items-center gap-3">
+                          <div
+                            className={`p-2 rounded-full transition-colors ${
                               selectedCareer === career
-                                ? 'text-primary'
-                                : 'text-muted-foreground'
+                                ? 'bg-primary/10'
+                                : 'bg-muted'
                             }`}
-                          />
+                          >
+                            <Rocket
+                              className={`w-5 h-5 transition-colors ${
+                                selectedCareer === career
+                                  ? 'text-primary'
+                                  : 'text-muted-foreground'
+                              }`}
+                            />
+                          </div>
+                          <span className="text-base">{career}</span>
                         </div>
-                        {career}
+                        <div className="flex items-center gap-2">
+                          <CircularProgress value={successPotential} />
+                          <span className="text-xs text-muted-foreground">
+                            Potential
+                          </span>
+                        </div>
                       </div>
                     </AccordionTrigger>
                     <AccordionContent className="p-4 pt-0">
