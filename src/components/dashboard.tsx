@@ -684,11 +684,14 @@ export default function Dashboard({
           <ScrollArea className="max-h-[80vh]">
             <div className="p-1 pr-6">
                 {isExplanationLoading ? (
+                  <DialogHeader>
+                    <DialogTitle>AI Mentor is thinking...</DialogTitle>
                     <div className="flex flex-col items-center justify-center h-96 gap-4 text-muted-foreground">
                         <Loader2 className="w-12 h-12 animate-spin text-primary" />
                         <p className="font-semibold">AI Mentor is thinking...</p>
                         <p className="text-sm">Please wait a moment.</p>
                     </div>
+                  </DialogHeader>
                 ) : currentExplanation ? (
                     <>
                     <DialogHeader>
@@ -747,3 +750,5 @@ Dashboard.Skeleton = function DashboardSkeleton() {
     </div>
   );
 };
+
+    
