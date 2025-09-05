@@ -1,0 +1,89 @@
+'use client';
+
+import { useState } from 'react';
+import PageHeader from '@/components/page-header';
+import PageFooter from '@/components/page-footer';
+import Hero from '@/components/hero';
+import AssessmentForm from '@/components/assessment-form';
+import Dashboard from '@/components/dashboard';
+import type { CareerRecs, AssessmentSubmitData } from '@/lib/types';
+import { getCareerRecommendations } from '@/app/actions';
+import { useToast } from '@/hooks/use-toast';
+
+type Step = 'start' | 'assessment' | 'dashboard';
+
+export default function MyCareerMapPage() {
+  const [step, setStep] = useState<Step>('start');
+  const [isLoading, setIsLoading] = useState(false);
+  const [results, setResults] = useState<CareerRecs | null>(null);
+  const [assessmentData, setAssessmentData] =
+    useState<AssessmentSubmitData | null>(null);
+  const { toast } = useToast();
+
+  const handleStart = () => {
+    setStep('assessment');
+  };
+
+  const handleSubmit = async (data: AssessmentSubmitData) => {
+    setIsLoading(true);
+    setAssessmentData(data);
+    setStep('dashboard'); // Go to dashboard, which will show a skeleton
+    try {
+      const recommendations = await getCareerRecommendations({
+        personalityTraits: data.personalityTraits,
+        userSkills: data.userSkills.join(', '),
+      });
+      setResults(recommendations);
+    } catch (error) {
+      console.error(error);
+      toast({
+        variant: 'destructive',
+        title: 'Error getting recommendations',
+        description:
+          'There was a problem with our AI. Please try again later.',
+      });
+      setStep('assessment'); // Go back to form on error
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const renderContent = () => {
+    switch (step) {
+      case 'start':
+        return <Hero onStart={handleStart} />;
+      case 'assessment':
+        return <AssessmentForm onSubmit={handleSubmit} />;
+      case 'dashboard':
+        if (isLoading) {
+          return <Dashboard.Skeleton />;
+        }
+        if (results && assessmentData) {
+          return <Dashboard careerRecs={results} assessmentData={assessmentData} />;
+        }
+        // This case handles if we land on dashboard without results (e.g. error)
+        return (
+          <div className="text-center py-20">
+            <h2 className="text-2xl font-semibold mb-4">
+              Something went wrong
+            </h2>
+            <p className="text-muted-foreground">
+              We couldn't load your results. Please try the assessment again.
+            </p>
+          </div>
+        );
+      default:
+        return <Hero onStart={handleStart} />;
+    }
+  };
+
+  return (
+    <div className="flex flex-col min-h-screen bg-background">
+      <PageHeader />
+      <main className="flex-1 container mx-auto px-4 py-8 md:py-12 animate-in fade-in-50 duration-500">
+        {renderContent()}
+      </main>
+      <PageFooter />
+    </div>
+  );
+}
