@@ -17,6 +17,13 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog';
+import {
   BarChart,
   Book,
   Brain,
@@ -33,6 +40,10 @@ import {
   Users,
   Share2,
   Lightbulb,
+  MessageSquare,
+  Sparkles,
+  Briefcase,
+  TrendingUp,
 } from 'lucide-react';
 import type {
   CareerRecs,
@@ -41,8 +52,13 @@ import type {
   RoadmapPhase,
   RoadmapStep,
   Mentor,
+  CareerExplanation,
 } from '@/lib/types';
-import { getLearningRoadmap, getMentorSuggestions } from '@/app/actions';
+import {
+  getLearningRoadmap,
+  getMentorSuggestions,
+  getCareerExplanation,
+} from '@/app/actions';
 import { useToast } from '@/hooks/use-toast';
 import { Progress } from './ui/progress';
 import { Badge } from './ui/badge';
@@ -58,6 +74,7 @@ import { ChartTooltipContent, ChartContainer } from './ui/chart';
 import { cn } from '@/lib/utils';
 import { CircularProgress } from './circular-progress';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
+import { ScrollArea } from './ui/scroll-area';
 
 type DashboardProps = {
   careerRecs: CareerRecs;
@@ -107,6 +124,10 @@ export default function Dashboard({
     useState<TimelineOption>('3 months');
   const [mentors, setMentors] = useState<Mentor[]>([]);
   const [isLoadingMentors, setIsLoadingMentors] = useState(false);
+  const [isMentorExplanationOpen, setIsMentorExplanationOpen] = useState(false);
+  const [currentExplanation, setCurrentExplanation] = useState<CareerExplanation | null>(null);
+  const [isExplanationLoading, setIsExplanationLoading] = useState(false);
+
 
   const { toast } = useToast();
 
@@ -197,6 +218,27 @@ export default function Dashboard({
 
     setClientRoadmap(newClientRoadmap);
   };
+  
+  const handleExplainCareer = async (career: string) => {
+    setIsExplanationLoading(true);
+    setIsMentorExplanationOpen(true);
+    setCurrentExplanation(null);
+    try {
+      const result = await getCareerExplanation({ career });
+      setCurrentExplanation(result.explanation);
+    } catch (e) {
+      toast({
+        variant: 'destructive',
+        title: 'Error explaining career',
+        description:
+          'There was a problem explaining this career. Please try again.',
+      });
+      setIsMentorExplanationOpen(false);
+    } finally {
+      setIsExplanationLoading(false);
+    }
+  };
+
 
   const totalSteps = useMemo(
     () => clientRoadmap.reduce((sum, phase) => sum + phase.steps.length, 0),
@@ -233,6 +275,7 @@ export default function Dashboard({
   }, [skillsData]);
 
   return (
+    <>
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
       <div className="lg:col-span-1 space-y-8">
         <Card className="shadow-lg">
@@ -290,8 +333,16 @@ export default function Dashboard({
                         </div>
                       </div>
                     </AccordionTrigger>
-                    <AccordionContent className="p-4 pt-0">
+                    <AccordionContent className="p-4 pt-0 space-y-3">
                       <p>{description}</p>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleExplainCareer(career)}
+                      >
+                        <MessageSquare className="w-4 h-4 mr-2" />
+                        Ask AI Mentor
+                      </Button>
                     </AccordionContent>
                   </Card>
                 </AccordionItem>
@@ -627,6 +678,59 @@ export default function Dashboard({
         )}
       </div>
     </div>
+    
+    <Dialog open={isMentorExplanationOpen} onOpenChange={setIsMentorExplanationOpen}>
+        <DialogContent className="max-w-2xl">
+          <ScrollArea className="max-h-[80vh]">
+            <div className="p-1 pr-6">
+                {isExplanationLoading ? (
+                    <div className="flex flex-col items-center justify-center h-96 gap-4 text-muted-foreground">
+                        <Loader2 className="w-12 h-12 animate-spin text-primary" />
+                        <p className="font-semibold">AI Mentor is thinking...</p>
+                        <p className="text-sm">Please wait a moment.</p>
+                    </div>
+                ) : currentExplanation ? (
+                    <>
+                    <DialogHeader>
+                        <DialogTitle className="font-headline text-3xl flex items-center gap-3">
+                            <MessageSquare className="w-8 h-8 text-primary" />
+                            {currentExplanation.title}
+                        </DialogTitle>
+                        <DialogDescription className="pt-2 text-base">
+                            {currentExplanation.summary}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="py-6 space-y-6">
+                        <div>
+                            <h3 className="font-semibold text-lg flex items-center gap-2 mb-2">
+                                <Briefcase className="w-5 h-5 text-primary/80" /> A Day in the Life
+                            </h3>
+                            <p className="text-muted-foreground">{currentExplanation.dayInTheLife}</p>
+                        </div>
+                        <div>
+                            <h3 className="font-semibold text-lg flex items-center gap-2 mb-3">
+                                <Sparkles className="w-5 h-5 text-primary/80" /> Core Skills
+                            </h3>
+                            <div className="flex flex-wrap gap-2">
+                                {currentExplanation.coreSkills.map(skill => (
+                                    <Badge key={skill} variant="secondary">{skill}</Badge>
+                                ))}
+                            </div>
+                        </div>
+                        <div>
+                            <h3 className="font-semibold text-lg flex items-center gap-2 mb-2">
+                                <TrendingUp className="w-5 h-5 text-primary/80" /> Future Outlook
+                            </h3>
+                            <p className="text-muted-foreground">{currentExplanation.futureOutlook}</p>
+                        </div>
+                    </div>
+                    </>
+                ) : null}
+            </div>
+          </ScrollArea>
+        </DialogContent>
+    </Dialog>
+    </>
   );
 }
 

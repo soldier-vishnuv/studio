@@ -15,6 +15,11 @@ import {
   SuggestMentorsInput,
   SuggestMentorsOutput,
 } from '@/ai/flows/suggest-mentors';
+import {
+  explainCareer,
+  ExplainCareerInput,
+  ExplainCareerOutput,
+} from '@/ai/flows/explain-career';
 
 export async function getCareerRecommendations(
   input: RecommendCareersBasedOnPersonalityInput
@@ -32,4 +37,10 @@ export async function getMentorSuggestions(
   input: SuggestMentorsInput
 ): Promise<SuggestMentorsOutput> {
   return await suggestMentors(input);
+}
+
+export async function getCareerExplanation(
+  input: ExplainCareerInput
+): Promise<ExplainCareerOutput> {
+  return await explainCareer(input);
 }

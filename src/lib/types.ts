@@ -50,3 +50,11 @@ export type Mentor = {
   expertise: string[];
   reason: string;
 };
+
+export type CareerExplanation = {
+  title: string;
+  summary: string;
+  dayInTheLife: string;
+  coreSkills: string[];
+  futureOutlook: string;
+};
