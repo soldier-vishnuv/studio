@@ -23,9 +23,9 @@ export default function PageHeader({
         <Link href="/">
           <Logo />
         </Link>
-        <div className="flex-1 flex justify-center items-center px-8">
+        <div className="flex-1 flex justify-center items-center px-4 sm:px-8">
           {showProgress && (
-            <div className="w-full max-w-md">
+            <div className="w-full max-w-sm md:max-w-md">
               <div className='relative'>
                 <Progress value={progressValue} className="h-2" />
                 <p className="text-xs text-muted-foreground text-center mt-2">

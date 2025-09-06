@@ -329,11 +329,11 @@ export default function Dashboard({
                               }`}
                             />
                           </div>
-                          <span className="text-base">{cluster}</span>
+                          <span className="text-base text-left">{cluster}</span>
                         </div>
                         <div className="flex items-center gap-2">
                           <CircularProgress value={successPotential} />
-                          <span className="text-xs text-muted-foreground">
+                          <span className="text-xs text-muted-foreground hidden sm:inline">
                             Potential
                           </span>
                         </div>
@@ -432,7 +432,7 @@ export default function Dashboard({
       <div className="lg:col-span-2 space-y-8">
         <Card className="shadow-xl shadow-primary/10 sticky top-8">
           <CardHeader>
-            <div className="flex justify-between items-start">
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                 <div>
                     <CardTitle className="font-headline text-2xl flex items-center gap-2">
                       <Map className="text-primary" /> Your Learning Roadmap
@@ -440,12 +440,12 @@ export default function Dashboard({
                     <CardDescription>
                       Your personalized, AI-generated plan to achieve your career goals.
                       {selectedCareer && (
-                        <span className="font-semibold text-primary">{` For: ${selectedCareer}`}</span>
+                        <span className="font-semibold text-primary block mt-1">{` For: ${selectedCareer}`}</span>
                       )}
                     </CardDescription>
                 </div>
-                 <div className="flex items-center gap-2">
-                    <Clock className="w-5 h-5 text-muted-foreground" />
+                 <div className="flex items-center gap-2 flex-shrink-0">
+                    <Clock className="w-5 h-5 text-muted-foreground hidden sm:block" />
                     <div className="flex gap-1">
                         {timelineOptions.map(option => (
                         <Button
@@ -596,9 +596,9 @@ export default function Dashboard({
                                         {step.resources.map(resource => (
                                           <li
                                             key={resource.url}
-                                            className="flex items-center justify-between"
+                                            className="flex flex-col sm:flex-row items-start sm:items-center justify-between"
                                           >
-                                            <div className="flex items-center gap-2">
+                                            <div className="flex items-center gap-2 mb-2 sm:mb-0">
                                               {resource.type === 'paid' ? (
                                                 <DollarSign className="w-4 h-4 text-amber-500" />
                                               ) : (
@@ -701,15 +701,15 @@ export default function Dashboard({
               ) : mentors.length > 0 ? (
                 <div className="space-y-4">
                     {mentors.map(mentor => (
-                        <div key={mentor.name} className="flex items-start gap-4 p-3 border rounded-lg bg-background">
-                            <Avatar className="h-12 w-12 border-2 border-primary/20">
+                        <div key={mentor.name} className="flex flex-col sm:flex-row items-start gap-4 p-3 border rounded-lg bg-background">
+                            <Avatar className="h-12 w-12 border-2 border-primary/20 shrink-0">
                                 <AvatarImage src={`https://api.dicebear.com/8.x/avataaars/svg?seed=${mentor.name}`} />
                                 <AvatarFallback>{mentor.name.substring(0,2)}</AvatarFallback>
                             </Avatar>
                             <div className="flex-1">
                                 <p className="font-bold">{mentor.name}</p>
                                 <p className="text-sm text-muted-foreground">{mentor.title} at {mentor.company}</p>
-                                <p className="text-xs mt-2 p-2 bg-primary/5 rounded-md text-primary-foreground/80 flex items-start gap-2">
+                                <p className="text-xs mt-2 p-2 bg-primary/5 rounded-md flex items-start gap-2">
                                   <Lightbulb className="w-4 h-4 shrink-0 mt-0.5 text-primary" />
                                   <span><span className="font-semibold">Match Reason:</span> {mentor.reason}</span>
                                 </p>

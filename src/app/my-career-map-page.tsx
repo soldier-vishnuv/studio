@@ -81,7 +81,7 @@ export default function MyCareerMapPage() {
         // This case handles if we land on dashboard without results (e.g. error)
         // Or if the user refreshes the page on the dashboard
         return (
-          <div className="text-center py-20">
+          <div className="text-center py-10 md:py-20">
             <h2 className="text-2xl font-semibold mb-4">Welcome Back!</h2>
             <p className="text-muted-foreground mb-6">
               It looks like you've refreshed the page. Please start the

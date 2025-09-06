@@ -161,7 +161,7 @@ export default function AssessmentForm({
         return (
           <>
             <CardHeader className="text-center">
-              <CardTitle className="text-3xl font-bold">About You</CardTitle>
+              <CardTitle className="text-2xl md:text-3xl font-bold">About You</CardTitle>
               <CardDescription>
                 Let's start with a few questions to understand your work style
                 and preferences.
@@ -182,7 +182,7 @@ export default function AssessmentForm({
                         <RadioGroup
                           onValueChange={field.onChange}
                           defaultValue={field.value}
-                          className="grid grid-cols-2 gap-4 pt-2"
+                          className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2"
                         >
                           {q.options.map(opt => (
                             <FormItem key={opt.value}>
@@ -217,7 +217,7 @@ export default function AssessmentForm({
         return (
           <>
             <CardHeader className="text-center">
-              <CardTitle className="text-3xl font-bold">
+              <CardTitle className="text-2xl md:text-3xl font-bold">
                 Skills & Interests
               </CardTitle>
               <CardDescription>
@@ -252,7 +252,7 @@ export default function AssessmentForm({
                     <FormLabel className="font-semibold text-base">
                       I am interested in...
                     </FormLabel>
-                    <div className="grid grid-cols-2 gap-4 pt-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                       {interestItems.map(item => (
                         <FormField
                           key={item.id}
@@ -302,7 +302,7 @@ export default function AssessmentForm({
         return (
           <>
             <CardHeader className="text-center">
-              <CardTitle className="text-3xl font-bold">
+              <CardTitle className="text-2xl md:text-3xl font-bold">
                 Experience & Learning Style
               </CardTitle>
               <CardDescription>
@@ -378,7 +378,7 @@ export default function AssessmentForm({
         return (
           <>
             <CardHeader className="text-center">
-              <CardTitle className="text-3xl font-bold">
+              <CardTitle className="text-2xl md:text-3xl font-bold">
                 Life Skills Evaluation
               </CardTitle>
               <CardDescription>
@@ -391,7 +391,7 @@ export default function AssessmentForm({
                 name="lifeSkills"
                 render={() => (
                   <FormItem>
-                    <div className="grid grid-cols-2 gap-4 pt-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                       {lifeSkillsItems.map(item => (
                         <FormField
                           key={item.id}
