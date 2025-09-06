@@ -11,7 +11,7 @@ export default function Hero({ onStart }: HeroProps) {
   return (
     <div className="text-center py-16 md:py-24 relative overflow-hidden">
       <div className="absolute -top-20 -left-20 w-64 h-64 bg-primary/10 rounded-full filter blur-3xl opacity-50"></div>
-      <div className="absolute -bottom-20 -right-20 w-72 h-72 bg-accent/10 rounded-full filter blur-3xl opacity-50"></div>
+      <div className="absolute -bottom-20 -right-20 w-72 h-72 bg-accent/20 rounded-full filter blur-3xl opacity-50"></div>
 
       <div className="relative z-10">
         <div className="inline-block bg-primary/10 text-primary font-semibold px-4 py-1 rounded-full text-sm mb-4 flex items-center gap-2">

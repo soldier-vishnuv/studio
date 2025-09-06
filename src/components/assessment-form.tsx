@@ -442,7 +442,7 @@ export default function AssessmentForm({
 
   return (
     <div className="w-full max-w-3xl mx-auto">
-      <Card className="shadow-lg">
+      <Card className="shadow-2xl shadow-primary/10">
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleFormSubmit)}>
             {renderStep()}
